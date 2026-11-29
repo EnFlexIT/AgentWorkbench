@@ -88,7 +88,9 @@ public class DataControllerSelectionModel {
 			oldSelectedCharts = this.selectedCharts;
 		}
 		this.selectedCharts = newSelectedCharts;
-		this.getDataController().firePropertyChange(DataController.DC_CHART_SELECTED, oldSelectedCharts, newSelectedCharts);
+		
+		boolean isSameSelection = oldSelectedCharts!=null && newSelectedCharts!=null && oldSelectedCharts.equals(newSelectedCharts)==true;
+		this.getDataController().firePropertyChange(DataController.DC_CHART_SELECTED, isSameSelection==true ? null : oldSelectedCharts, newSelectedCharts);
 	}
 	
 	

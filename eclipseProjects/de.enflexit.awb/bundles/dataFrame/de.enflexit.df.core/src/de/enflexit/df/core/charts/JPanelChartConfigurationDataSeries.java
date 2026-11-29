@@ -9,7 +9,9 @@ import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 
 import javax.swing.DefaultListCellRenderer;
@@ -21,6 +23,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -32,14 +35,19 @@ import de.enflexit.awb.core.ui.AwbMessageDialog;
 import de.enflexit.charts.model.AbstractChart;
 import de.enflexit.charts.model.DataSeries;
 import de.enflexit.charts.model.DataSeriesWithReference;
-import de.enflexit.common.swing.CheckBoxListSelectionEvent;
-import de.enflexit.common.swing.CheckBoxListSelectionListener;
+import de.enflexit.charts.model.TimeSeriesChart;
+import de.enflexit.common.StringHelper;
 import de.enflexit.common.swing.OwnerDetection;
 import de.enflexit.df.core.BundleHelper;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.extension.ColumnDescription;
+import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.ui.selection.JPanelColumnSelection;
+import de.enflexit.df.core.ui.selection.JPanelColumnSelection.ColumnSelectionChangeEvent;
+import de.enflexit.df.core.ui.selection.JPanelColumnSelection.ColumnSelectionChangeEvent.SelectionSourceType;
+import de.enflexit.df.core.ui.selection.JPanelColumnSelection.ColumnSelectionChangeListener;
+import de.enflexit.df.core.ui.selection.JPanelColumnSelection.SelectionMode;
 import de.enflexit.df.core.ui.selection.JTextFieldNodeSelection;
 
 /**
@@ -55,9 +63,12 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private DefaultMutableTreeNode dataTreeNode;
 	
 	private AbstractChart chart;
-	private DataSeries dataSeries;
+	private DataSeriesWithReference dataSeries;
 	private String referenceTable;
-	private List<String> referenceColumns;
+	private List<String> referenceXColumns;
+	private List<String> referenceYColumns;
+	
+	private List<ColumnDescription> columnDescriptionList;
 	
 	private JPanelChartConfiguration jPanelChartConfiguration;
 	private boolean isPauseDocumentListener;
@@ -66,7 +77,8 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private JScrollPane jScrollPaneDataSeries;
 	private DefaultListModel<DataSeries> dataSeriesListModel;
 	private JList<DataSeries> jListDataSerieses;
-
+	private boolean isPauseDataSeriesListListener;
+	
 	private JLabel jLabelDataSeriesLabel;
 	private JTextField jTextFieldLabel;
 	private JCheckBox jCheckBoxSecondaryYAxis;
@@ -81,6 +93,8 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private JPanel jPanelColumnSelection;
 	private JPanelColumnSelection jPanelColumnSelectionY;
 	private JPanelColumnSelection jPanelColumnSelectionX;
+	private boolean isPauseColumnSelectionChangeListener;
+	private JToggleButton jToggleButtonSmartInsert;
 	
 	
 	/**
@@ -97,10 +111,10 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private void initialize() {
 		
 		GridBagLayout gridBagLayout = new GridBagLayout();
-		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0};
-		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-		gridBagLayout.columnWeights = new double[]{0.0, 1.0, 0.0, Double.MIN_VALUE};
-		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
+		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0, 0};
+		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0, 0, 0};
+		gridBagLayout.columnWeights = new double[]{0.0, 1.0, 0.0, 0.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
 		this.setLayout(gridBagLayout);
 		
 		GridBagConstraints gbc_jLabelHeaderDataSerieses = new GridBagConstraints();
@@ -113,32 +127,32 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		GridBagConstraints gbc_jScrollPaneDataSeries = new GridBagConstraints();
 		gbc_jScrollPaneDataSeries.insets = new Insets(5, 5, 0, 0);
 		gbc_jScrollPaneDataSeries.gridheight = 4;
-		gbc_jScrollPaneDataSeries.gridwidth = 2;
+		gbc_jScrollPaneDataSeries.gridwidth = 3;
 		gbc_jScrollPaneDataSeries.fill = GridBagConstraints.BOTH;
 		gbc_jScrollPaneDataSeries.gridx = 0;
 		gbc_jScrollPaneDataSeries.gridy = 1;
 		add(getJScrollPaneDataSeries(), gbc_jScrollPaneDataSeries);
 		GridBagConstraints gbc_jButtonAddSeries = new GridBagConstraints();
 		gbc_jButtonAddSeries.insets = new Insets(5, 5, 0, 5);
-		gbc_jButtonAddSeries.gridx = 2;
+		gbc_jButtonAddSeries.gridx = 3;
 		gbc_jButtonAddSeries.gridy = 1;
 		add(getJButtonAddSeries(), gbc_jButtonAddSeries);
 		
 		GridBagConstraints gbc_jButtonMoveUp = new GridBagConstraints();
 		gbc_jButtonMoveUp.insets = new Insets(15, 5, 0, 5);
-		gbc_jButtonMoveUp.gridx = 2;
+		gbc_jButtonMoveUp.gridx = 3;
 		gbc_jButtonMoveUp.gridy = 2;
 		this.add(this.getJButtonMoveUp(), gbc_jButtonMoveUp);
 		GridBagConstraints gbc_jButtonMoveDown = new GridBagConstraints();
 		gbc_jButtonMoveDown.insets = new Insets(5, 5, 0, 5);
-		gbc_jButtonMoveDown.gridx = 2;
+		gbc_jButtonMoveDown.gridx = 3;
 		gbc_jButtonMoveDown.gridy = 3;
 		this.add(this.getJButtonMoveDown(), gbc_jButtonMoveDown);
 		
 		GridBagConstraints gbc_jButtonDelete = new GridBagConstraints();
 		gbc_jButtonDelete.insets = new Insets(15, 5, 0, 5);
 		gbc_jButtonDelete.anchor = GridBagConstraints.SOUTH;
-		gbc_jButtonDelete.gridx = 2;
+		gbc_jButtonDelete.gridx = 3;
 		gbc_jButtonDelete.gridy = 4;
 		this.add(this.getJButtonDelete(), gbc_jButtonDelete);
 		GridBagConstraints gbc_jLabelDataSeriesLabel = new GridBagConstraints();
@@ -157,27 +171,33 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		GridBagConstraints gbc_jCheckBoxSecondaryYAxis = new GridBagConstraints();
 		gbc_jCheckBoxSecondaryYAxis.insets = new Insets(5, 5, 0, 0);
 		gbc_jCheckBoxSecondaryYAxis.anchor = GridBagConstraints.WEST;
-		gbc_jCheckBoxSecondaryYAxis.gridx = 1;
-		gbc_jCheckBoxSecondaryYAxis.gridy = 6;
+		gbc_jCheckBoxSecondaryYAxis.gridx = 2;
+		gbc_jCheckBoxSecondaryYAxis.gridy = 5;
 		add(getJCheckBoxSecondaryYAxis(), gbc_jCheckBoxSecondaryYAxis);
 		GridBagConstraints gbc_jLabelTable = new GridBagConstraints();
 		gbc_jLabelTable.anchor = GridBagConstraints.WEST;
-		gbc_jLabelTable.insets = new Insets(10, 5, 0, 0);
+		gbc_jLabelTable.insets = new Insets(5, 5, 0, 0);
 		gbc_jLabelTable.gridx = 0;
-		gbc_jLabelTable.gridy = 7;
+		gbc_jLabelTable.gridy = 6;
 		add(getJLabelTable(), gbc_jLabelTable);
 		GridBagConstraints gbc_textFieldNodeSelection = new GridBagConstraints();
-		gbc_textFieldNodeSelection.insets = new Insets(10, 5, 0, 0);
+		gbc_textFieldNodeSelection.gridwidth = 2;
+		gbc_textFieldNodeSelection.insets = new Insets(5, 5, 0, 0);
 		gbc_textFieldNodeSelection.fill = GridBagConstraints.HORIZONTAL;
 		gbc_textFieldNodeSelection.gridx = 1;
-		gbc_textFieldNodeSelection.gridy = 7;
+		gbc_textFieldNodeSelection.gridy = 6;
 		add(getJTextFieldNodeSelection(), gbc_textFieldNodeSelection);
+		GridBagConstraints gbc_jButtonSmartInser = new GridBagConstraints();
+		gbc_jButtonSmartInser.insets = new Insets(5, 5, 0, 5);
+		gbc_jButtonSmartInser.gridx = 3;
+		gbc_jButtonSmartInser.gridy = 6;
+		add(getJToggleButtonSmartInsert(), gbc_jButtonSmartInser);
 		GridBagConstraints gbc_jPanelColumnSelection = new GridBagConstraints();
-		gbc_jPanelColumnSelection.insets = new Insets(5, 5, 5, 5);
-		gbc_jPanelColumnSelection.gridwidth = 3;
+		gbc_jPanelColumnSelection.insets = new Insets(10, 5, 5, 5);
+		gbc_jPanelColumnSelection.gridwidth = 4;
 		gbc_jPanelColumnSelection.fill = GridBagConstraints.BOTH;
 		gbc_jPanelColumnSelection.gridx = 0;
-		gbc_jPanelColumnSelection.gridy = 8;
+		gbc_jPanelColumnSelection.gridy = 7;
 		add(getJPanelColumnSelection(), gbc_jPanelColumnSelection);
 	}
 	
@@ -192,7 +212,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		if (jScrollPaneDataSeries == null) {
 			jScrollPaneDataSeries = new JScrollPane();
 			jScrollPaneDataSeries.setPreferredSize(new Dimension(100, 130));
-			jScrollPaneDataSeries.setViewportView(getJListDataSerieses());
+			jScrollPaneDataSeries.setViewportView(this.getJListDataSerieses());
 		}
 		return jScrollPaneDataSeries;
 	}
@@ -208,11 +228,13 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	 * @param dsList the list of DataSeries
 	 */
 	private void fillDataSeriesDataModel(List<DataSeries> dsList) {
+		this.isPauseDataSeriesListListener = true;
 		this.getDataSeriesListModel().clear();
 		if (dsList==null) return;
 		for (DataSeries ds : dsList) {
 			this.getDataSeriesListModel().addElement(ds);
 		}
+		this.isPauseDataSeriesListListener = false;
 	}
 	
 	private JList<DataSeries> getJListDataSerieses() {
@@ -232,7 +254,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 			jListDataSerieses.addListSelectionListener(new ListSelectionListener() {
 				@Override
 				public void valueChanged(ListSelectionEvent lse) {
-					if (lse.getValueIsAdjusting()==true) return;
+					if (lse.getValueIsAdjusting()==true || isPauseDataSeriesListListener==true) return;
 					JPanelChartConfigurationDataSeries.this.setDataSeries(JPanelChartConfigurationDataSeries.this.getJListDataSerieses().getSelectedValue());
 				}
 			});
@@ -257,7 +279,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	}
 	private JCheckBox getJCheckBoxSecondaryYAxis() {
 		if (jCheckBoxSecondaryYAxis == null) {
-			jCheckBoxSecondaryYAxis = new JCheckBox("use secondary y-axis");
+			jCheckBoxSecondaryYAxis = new JCheckBox("2.  y-Axis");
 			jCheckBoxSecondaryYAxis.setFont(new Font("Dialog", Font.BOLD, 12));
 			jCheckBoxSecondaryYAxis.addActionListener(this);
 		}
@@ -321,6 +343,42 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		return jTextFieldNodeSelection;
 	}
 	
+	private JToggleButton getJToggleButtonSmartInsert() {
+		if (jToggleButtonSmartInsert == null) {
+			jToggleButtonSmartInsert = new JToggleButton();
+			jToggleButtonSmartInsert.setToolTipText("Smart Selection");
+			jToggleButtonSmartInsert.setIcon(BundleHelper.getImageIcon("MBmagicWand.png"));
+			jToggleButtonSmartInsert.setPreferredSize(new Dimension(26, 26));
+			jToggleButtonSmartInsert.addActionListener(this);
+		}
+		return jToggleButtonSmartInsert;
+	}
+	
+	/**
+	 * Checks if is smart insert.
+	 * @return true, if is smart insert
+	 */
+	private boolean isSmartInsertActivated() {
+		return this.getJToggleButtonSmartInsert().isSelected();
+	}
+	/**
+	 * Sets the smart insert activated.
+	 * @param isSmartInstert the new smart insert activated
+	 */
+	private void setSmartInsertActivated(boolean isSmartInstert) {
+		
+		if (isSmartInstert==true) {
+			this.getJPanelColumnSelectionY().setHeader("y-Axis [Smart Selection]:");
+			this.getJPanelColumnSelectionY().setSelectionMode(SelectionMode.MultipleSelection);
+			this.getJTextFieldLabel().setEditable(false);
+		} else {
+			this.getJPanelColumnSelectionY().setHeader("y-Axis:");
+			this.getJPanelColumnSelectionY().setSelectionMode(SelectionMode.SingleSelection);
+			this.getJTextFieldLabel().setEditable(true);
+		}
+		this.setDataSeries(this.dataSeries);
+	}
+	
 	private JPanel getJPanelColumnSelection() {
 		if (jPanelColumnSelection == null) {
 			jPanelColumnSelection = new JPanel();
@@ -348,11 +406,12 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	}
 	private JPanelColumnSelection getJPanelColumnSelectionX() {
 		if (jPanelColumnSelectionX == null) {
-			jPanelColumnSelectionX = new JPanelColumnSelection("x-Axis");
+			jPanelColumnSelectionX = new JPanelColumnSelection("x-Axis", SelectionMode.SingleSelection);
 			jPanelColumnSelectionX.setPreferredSize(new Dimension(100, 150));
-			jPanelColumnSelectionX.addCheckBoxListSelectionListener(new CheckBoxListSelectionListener<ColumnDescription>() {
+			jPanelColumnSelectionX.addColumnSelectionChangeListener(new ColumnSelectionChangeListener() {
 				@Override
-				public void selectionChanged(CheckBoxListSelectionEvent<ColumnDescription> cblse) {
+				public void onColumnSelectionChange(ColumnSelectionChangeEvent sce) {
+					if (isPauseColumnSelectionChangeListener==true) return;
 					JPanelChartConfigurationDataSeries.this.updateDataSeriesReference();
 				}
 			});
@@ -361,11 +420,26 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	}
 	private JPanelColumnSelection getJPanelColumnSelectionY() {
 		if (jPanelColumnSelectionY == null) {
-			jPanelColumnSelectionY = new JPanelColumnSelection("y-Axis");
+			jPanelColumnSelectionY = new JPanelColumnSelection("y-Axis", this.isSmartInsertActivated()==false ? SelectionMode.SingleSelection : SelectionMode.MultipleSelection);
 			jPanelColumnSelectionY.setPreferredSize(new Dimension(100, 150));
-			jPanelColumnSelectionY.addCheckBoxListSelectionListener(new CheckBoxListSelectionListener<ColumnDescription>() {
+			jPanelColumnSelectionY.addColumnSelectionChangeListener(new ColumnSelectionChangeListener() {
 				@Override
-				public void selectionChanged(CheckBoxListSelectionEvent<ColumnDescription> cblse) {
+				public void onColumnSelectionChange(ColumnSelectionChangeEvent sce) {
+					if (isPauseColumnSelectionChangeListener==true) return;
+					
+					if (isSmartInsertActivated()==true && sce.getSelectionSourceType()==SelectionSourceType.CheckBoxList && sce.isSelected()==false) {
+						// --- Remove data series with that name ----
+						ColumnDescription cd = sce.getColumnDescription();
+						if (cd!=null) {
+							// --- Derive series name from column --- 
+							JPanelChartConfigurationDataSeries.this.removeColumnDescriptionSelectionFromY(cd);
+						} else {
+							// --- if no 'cd', we have a bulk event -
+							if (columnDescriptionList!=null) {
+								columnDescriptionList.forEach(cdFromList -> JPanelChartConfigurationDataSeries.this.removeColumnDescriptionSelectionFromY(cdFromList));
+							}
+						}
+					}
 					JPanelChartConfigurationDataSeries.this.updateDataSeriesReference();
 				}
 			});
@@ -373,6 +447,21 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		return jPanelColumnSelectionY;
 	}
 	
+	/**
+	 * Removes the column description selection from Y.
+	 * @param cd the ColumnDescription to remove
+	 */
+	private void removeColumnDescriptionSelectionFromY(ColumnDescription cd) {
+		
+		String seriesName = getSeriesNameFromColumnName(cd.getColumnName());
+		DataSeries ds2Remove = getDataSeriesBySeriesLabel(seriesName);
+		if (ds2Remove!=null) {
+			isPauseDataSeriesListListener = true;
+			chart.getDataSeries().remove(ds2Remove);
+			getDataSeriesListModel().removeElement(ds2Remove);
+			isPauseDataSeriesListListener = false;
+		}
+	}
 	
 	/**
 	 * Sets the current tree node selection.
@@ -400,7 +489,9 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 			List<DataSeries> dsList = this.chart.getDataSeries();
 			this.fillDataSeriesDataModel(dsList);
 			if (dsList.size()>0) {
+				this.isPauseDataSeriesListListener=true;
 				this.getJListDataSerieses().setSelectedValue(dsList.get(0), true);
+				this.isPauseDataSeriesListListener=false;
 				this.setDataSeries(dsList.get(0));
 			} else {
 				this.setDataSeries(null);
@@ -413,11 +504,14 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	 */
 	private void setDataSeries(DataSeries dataSeries) {
 		
-		this.dataSeries = dataSeries;
+		this.dataSeries = (DataSeriesWithReference) dataSeries;
 		
 		this.isPauseDocumentListener = true;
+		this.referenceXColumns = new ArrayList<>();
+		this.referenceYColumns = new ArrayList<>();
 		
 		if (this.dataSeries==null) {
+			// --- No data series selected ------------------------------------
 			this.getJTextFieldLabel().setText("");
 			this.getJCheckBoxSecondaryYAxis().setSelected(false);
 			this.getJTextFieldNodeSelection().setSelectedTreeNode(null);
@@ -425,59 +519,208 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 			this.getJPanelColumnSelectionY().setColumnDescriptionList(null);
 			
 		} else {
+			// --- Set Data series information to UI --------------------------
 			this.getJTextFieldLabel().setText(this.dataSeries.getLabel());
 			this.getJCheckBoxSecondaryYAxis().setSelected(this.dataSeries.getSecondaryYAxis());
-			if (this.dataSeries instanceof DataSeriesWithReference dsRef) {
-				String jointReference = dsRef.getReference();
+			
+			if (this.dataSeries instanceof DataSeriesWithReference dsWRef) {
+				// --- For DataSeriesWithReference ----------------------------
+				String jointReference = dsWRef.getReference();
 				if (jointReference!=null && jointReference.isBlank()==false) {
+					// --------------------------------------------------------
 					// --- Extract the relevant parts of the reference -------- 
-					String[] jointReferenceArray = jointReference.split(".COL");
-					this.referenceTable = jointReferenceArray[0];
-					String colString = jointReferenceArray[1];
-					colString = colString.substring(1, colString.length()-1);
-					this.referenceColumns = Arrays.asList(colString.split(","));
+					// --------------------------------------------------------
+					DataSeriesReference dsRef = new DataSeriesReference(jointReference);
 					
+					this.referenceTable = dsRef.getTableReference();
+					List<String> columnList = dsRef.getColumnReferences();
+					if (columnList.size()>0) {
+						this.referenceXColumns.add(columnList.get(0));
+						
+						this.referenceYColumns.addAll(columnList);
+						this.referenceYColumns.remove(0);
+					}
+					
+					// --------------------------------------------------------
+					// --- Smart-Insert activated ? ---------------------------
+					// --------------------------------------------------------
+					if (this.isSmartInsertActivated()==true) {
+						// --- Check all data series defined ------------------
+						for (DataSeries dsCheck : this.chart.getDataSeries()) {
+							if (dsCheck instanceof DataSeriesWithReference dsWRefCheck) {
+								if (dsWRefCheck.getReference().startsWith(this.referenceTable)) {
+									// --- Found reference to same table ------
+									DataSeriesReference dsRefCheck = new DataSeriesReference(dsWRefCheck.getReference());
+									if (dsRefCheck.getColumnReferences().size()>=2) {
+										// --- Get 2. column ------------------
+										String yColumn = dsRefCheck.getColumnReferences().get(1);
+										if (yColumn!=null && yColumn.isBlank()==false && this.referenceYColumns.contains(yColumn)==false) {
+											// --- Add to selected columns ----
+											this.referenceYColumns.add(yColumn);
+										}
+									}
+								}
+							}
+						}
+					}
+					
+					// --------------------------------------------------------
 					// --- Get the node of 'referenceTable' -------------------
+					// --------------------------------------------------------
 					DefaultMutableTreeNode treeNodeToSelect = this.dataController.getDataTreeModel().getTreeNodeOfExpression(this.referenceTable);
 					this.getJTextFieldNodeSelection().setSelectedTreeNode(treeNodeToSelect);
-					// --- Fill the list of selectable columns ----------------
-					if (treeNodeToSelect!=null && treeNodeToSelect.getUserObject() instanceof AbstractDataSourceDTNO<?> dsDTNO) {
-						this.getJPanelColumnSelectionX().setColumnDescriptionList(dsDTNO.getColumnDescriptionList());
-						this.getJPanelColumnSelectionY().setColumnDescriptionList(dsDTNO.getColumnDescriptionList());
-					} else {
-						this.getJPanelColumnSelectionX().setColumnDescriptionList(null);
-						this.getJPanelColumnSelectionY().setColumnDescriptionList(null);
-					}
-					// --- Set the selected columns ---------------------------
-					this.getJPanelColumnSelectionX().setSelectedColumns(this.referenceColumns);
-					this.getJPanelColumnSelectionY().setSelectedColumns(this.referenceColumns);
+					this.fillColumnDescriptionSelectionLists(treeNodeToSelect);
 					
 				} else {
 					this.getJTextFieldNodeSelection().setSelectedTreeNode(null);
-					this.getJPanelColumnSelectionX().setColumnDescriptionList(null);
-					this.getJPanelColumnSelectionY().setColumnDescriptionList(null);
+					this.fillColumnDescriptionSelectionLists(null);
 					
 				}
 			}
 		}
 		this.isPauseDocumentListener = false;
 	}
+	
+	/**
+	 * Returns the column description list filtered.
+	 *
+	 * @param srcList the source list
+	 * @param columnNameFilter the column name filter
+	 * @param dataTypeFilter the data type filter
+	 * @return the column description list filtered
+	 */
+	private List<ColumnDescription> getColumnDescriptionListFiltered(List<ColumnDescription> srcList, String[] columnNameFilter, String[] dataTypeFilter) {
+		return this.getColumnDescriptionListFiltered(srcList, columnNameFilter, dataTypeFilter, true);
+	}
+	/**
+	 * Returns the column description list filtered.
+	 *
+	 * @param srcList the source list
+	 * @param columnNameFilter the column name filter
+	 * @param dataTypeFilter the data type filter
+	 * @param isExcludeFilteredElement the is exclude filtered element
+	 * @return the column description list filtered
+	 */
+	private List<ColumnDescription> getColumnDescriptionListFiltered(List<ColumnDescription> srcList, String[] columnNameFilter, String[] dataTypeFilter, boolean isExcludeFilteredElement) {
+		
+		if (srcList==null || srcList.size()==0) return new ArrayList<>();
+		
+		HashSet<String> columnNameFilterHash = columnNameFilter!=null ? new HashSet<>(Arrays.asList(columnNameFilter)) : null;
+		HashSet<String> dataTypeFilterHash = dataTypeFilter!=null ? new HashSet<>(Arrays.asList(dataTypeFilter)) : null;
+		
+		List<ColumnDescription> destList = new ArrayList<>();
+		for (ColumnDescription cd : srcList) {
+			
+			// --- Check if the current ColumnDescription is in the filter scope --------
+			boolean isInFilterScope = false;
+			if (columnNameFilterHash!=null && columnNameFilterHash.contains(cd.getColumnName())==true) {
+				isInFilterScope = true;
+			}
+			if (dataTypeFilterHash!=null && dataTypeFilterHash.contains(cd.getColumnType())==true) {
+				isInFilterScope = true;
+			}
+			
+			// --- positive or negative filtering ? -------------------------------------
+			if (isExcludeFilteredElement==true) {
+				if (isInFilterScope==false) {
+					destList.add(cd);
+				}
+				
+			} else {
+				if (isInFilterScope==true) {
+					destList.add(cd);
+				}
+			}
+		}
+		return destList;
+	}
+	
 	/**
 	 * Updates the data series reference.
 	 */
 	private void updateDataSeriesReference() {
 		
-		if (this.dataSeries instanceof DataSeriesWithReference dsRef) {
-			
-			this.referenceColumns = this.getJPanelColumnSelectionY().getSelectedColumns();
-			String colString = this.referenceColumns!=null ? String.join(",", this.referenceColumns) : null;
+		this.referenceXColumns = this.getJPanelColumnSelectionX().getSelectedColumns();
+		this.referenceYColumns = this.getJPanelColumnSelectionY().getSelectedColumns();
+		
+		if (this.isSmartInsertActivated()==true) {
+			// --- The Smart-Insert action --------------------------
+			this.isPauseDataSeriesListListener=true;
 
-			String jointReference = null;
-			if (colString!=null && this.referenceTable!=null && referenceTable.isBlank()==false) {
-				jointReference = this.referenceTable + ".COL(" + colString + ")";
+			String xColumn = referenceXColumns!=null && referenceXColumns.size()>0 ? referenceXColumns.get(0) : "";
+			for (String yColumn : this.referenceYColumns) {
+				// --- Get the data series reference ----------------
+				String seriesColumnString = xColumn + "," + yColumn;
+				String seriesReference = this.referenceTable + ".COL(" + seriesColumnString + ")";
+				
+				// --- Get the default name of the series -----------
+				String seriesLabel = this.getSeriesNameFromColumnName(yColumn);
+				DataSeriesWithReference dsKnown = this.getDataSeriesBySeriesLabel(seriesLabel);
+				if (dsKnown==null) {
+					DataSeriesWithReference dsNew = new DataSeriesWithReference();
+					dsNew.setLabel(seriesLabel);
+					this.chart.addDataSeriesItem(dsNew);
+					this.getDataSeriesListModel().addElement(dsNew);
+					dsKnown = dsNew;
+				}
+				dsKnown.setReference(seriesReference);
 			}
-			dsRef.setReference(jointReference);
+			this.isPauseDataSeriesListListener=false;
+			
+		} else {
+			// --- The none smart-Insert action ---------------------
+			if (this.dataSeries!=null) {
+				String xColumn = referenceXColumns!=null && referenceXColumns.size()>0 ? referenceXColumns.get(0) : "";
+				String yColumn = referenceYColumns!=null && referenceYColumns.size()>0 ? referenceYColumns.get(0) : "";
+				String seriesReference = this.referenceTable + ".COL(" + xColumn + "," + yColumn + ")";
+				this.dataSeries.setReference(seriesReference); 
+			}
+			
 		}
+		this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_EDITED, null, AffectedDataObjects.create(this.chart));
+
+	}
+	
+	/**
+	 * Returns the series name from column name.
+	 *
+	 * @param columnName the column name
+	 * @return the series name from column name
+	 */
+	private String getSeriesNameFromColumnName(String columnName) {
+
+		if (this.columnDescriptionList==null || this.columnDescriptionList.size()==0) return columnName;
+		
+		for (ColumnDescription cd : this.columnDescriptionList) {
+			if (cd.getColumnName().equalsIgnoreCase(columnName)==true || cd.getDescriptionForColumnSelection().equalsIgnoreCase(columnName)) {
+				String seriesName = cd.getDescriptionForColumnSelection();
+				int idx_braketOpen  = seriesName.indexOf("(");
+				int idx_braketClose = seriesName.indexOf(")");
+				if (idx_braketOpen!=-1 && idx_braketClose!=-1 && idx_braketOpen<idx_braketClose) {
+					String deleteTerm = seriesName.substring(idx_braketOpen, idx_braketClose+1);
+					seriesName = seriesName.replace(deleteTerm, "");
+					seriesName = seriesName.replace("  ", "");
+					seriesName = seriesName.trim();
+				}
+				return seriesName;
+			}
+		}
+		return columnName;
+	}
+	/**
+	 * Returns the DataSeries instance from series name or label.
+	 *
+	 * @param seriesName the series name
+	 * @return the data series from series name
+	 */
+	private DataSeriesWithReference getDataSeriesBySeriesLabel(String seriesName) {
+		
+		for (DataSeries ds : this.chart.getDataSeries()) {
+			if (ds.getLabel().equals(seriesName)==true) {
+				return (DataSeriesWithReference) ds;
+			}
+		}
+		return null;
 	}
 	
 	
@@ -491,12 +734,16 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		
 		if (ae.getSource()==this.getJButtonAddSeries()) {
 			// --- Add new DataSeries -------------------------------
-			DataSeries dsNew = new DataSeriesWithReference();
+			DataSeriesWithReference dsNew = new DataSeriesWithReference();
 			dsNew.setLabel("New Series " + (this.chart.getDataSeries().size() + 1));
+			if (this.referenceTable!=null) {
+				dsNew.setReference(this.referenceTable);	
+			}
 			this.chart.addDataSeriesItem(dsNew);
 			this.getDataSeriesListModel().addElement(dsNew);
 			this.getJListDataSerieses().setSelectedValue(dsNew, true);
 			this.setDataSeries(dsNew);
+			this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_ADDED, null, AffectedDataObjects.create(this.chart, dsNew));
 			
 		} else if (ae.getSource()==this.getJButtonMoveUp()) {
 			
@@ -516,7 +763,12 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 				this.getDataSeriesListModel().removeElement(dsDelete);
 				this.chart.getDataSeries().remove(dsDelete);
 				this.setDataSeries(null);
+				this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_REMOVED, AffectedDataObjects.create(this.chart, dsDelete), null);
 			}
+		
+		} else if (ae.getSource()==this.getJToggleButtonSmartInsert()) {
+			// --- Activate / Deactivate 'Smart Insert' -------------
+			this.setSmartInsertActivated(this.getJToggleButtonSmartInsert().isSelected());
 			
 		} else if (ae.getSource()==this.getJCheckBoxSecondaryYAxis()) {
 			if (this.dataSeries!=null) {
@@ -526,19 +778,61 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		} else if (ae.getSource()==this.getJTextFieldNodeSelection()) {
 			// --- Table was chosen - update column list ------------
 			DefaultMutableTreeNode treeNodeSelected = this.getJTextFieldNodeSelection().getSelectedTreeNode();
-			this.referenceTable = this.dataController.getDataTreeModel().getExpressionPathByUUID(treeNodeSelected);
-			this.updateDataSeriesReference();
-			// --- Update UI accordingly ----------------------------
-			if (treeNodeSelected!=null && treeNodeSelected.getUserObject() instanceof AbstractDataSourceDTNO<?> dsDTNO) {
-				this.getJPanelColumnSelectionX().setColumnDescriptionList(dsDTNO.getColumnDescriptionList());
-				this.getJPanelColumnSelectionY().setColumnDescriptionList(dsDTNO.getColumnDescriptionList());
-			} else {
-				this.getJPanelColumnSelectionX().setColumnDescriptionList(null);
-				this.getJPanelColumnSelectionY().setColumnDescriptionList(null);
+
+			String newReferenceTable = this.dataController.getDataTreeModel().getExpressionPathByUUID(treeNodeSelected);
+			boolean isChangedColumnStructure = (StringHelper.isEqualString(newReferenceTable, this.referenceTable)==false);
+			this.referenceTable = newReferenceTable;
+			if (isChangedColumnStructure==true) {
+				this.referenceXColumns = new ArrayList<String>();
+				this.referenceYColumns = new ArrayList<String>();
 			}
+			this.fillColumnDescriptionSelectionLists(treeNodeSelected);
 			
 		}
 	}
+	
+	
+	/**
+	 * Sets the column description lists.
+	 * @param treeNode the current tree node 
+	 */
+	private void fillColumnDescriptionSelectionLists(DefaultMutableTreeNode treeNode) {
+		
+		// --- Fill the list of columns -----------------------------
+		if (treeNode!=null && treeNode.getUserObject() instanceof AbstractDataSourceDTNO<?> dsDTNO) {
+			// --- Get the current column description list ----------
+			this.columnDescriptionList = dsDTNO.getColumnDescriptionList();
+			
+			List<ColumnDescription> xColumns = this.columnDescriptionList;
+			List<ColumnDescription> yColumns = this.columnDescriptionList;
+			
+			if (this.chart instanceof TimeSeriesChart) {
+				String[] dateOrTimeDataTypes = {"Date", "Time", "DateTime", "Instant"};
+				xColumns = this.getColumnDescriptionListFiltered(this.columnDescriptionList, null, dateOrTimeDataTypes, false);
+				yColumns = this.getColumnDescriptionListFiltered(this.columnDescriptionList, null, dateOrTimeDataTypes);
+				if (xColumns.size()==1) {
+					this.referenceXColumns.clear();
+					this.referenceXColumns.add(xColumns.get(0).getColumnName());
+				}
+			}
+			
+			this.getJPanelColumnSelectionX().setColumnDescriptionList(xColumns);
+			this.getJPanelColumnSelectionY().setColumnDescriptionList(yColumns);
+			// --- Set the selected columns -------------------------
+			this.isPauseColumnSelectionChangeListener = true;
+			this.getJPanelColumnSelectionX().setSelectedColumns(this.referenceXColumns);
+			this.getJPanelColumnSelectionY().setSelectedColumns(this.referenceYColumns);
+			this.isPauseColumnSelectionChangeListener = false;
+			
+		} else {
+			this.getJPanelColumnSelectionX().setColumnDescriptionList(null);
+			this.getJPanelColumnSelectionY().setColumnDescriptionList(null);
+		}
+		
+	}
+	
+	
+	
 	
 	/* (non-Javadoc)
 	 * @see javax.swing.event.DocumentListener#insertUpdate(javax.swing.event.DocumentEvent)
@@ -569,19 +863,12 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		
 		if (this.isPauseDocumentListener==true) return;
 		
-//		if (de.getDocument()==this.getJTextFieldChartTitle().getDocument()) {
-//			this.chart.setTitle(this.getJTextFieldChartTitle().getText());
-//			this.informBaseConfigurationChanged();
-//			this.informBaseConfigurationChanged();
-//		}
+		if (de.getDocument()==this.getJTextFieldLabel().getDocument()) {
+			this.dataSeries.setLabel(this.getJTextFieldLabel().getText().trim());
+			this.getJListDataSerieses().repaint();
+			
+		}
+		
 	}
-	
-	/**
-	 * Inform base configuration changed.
-	 */
-	private void informBaseConfigurationChanged() {
-		this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_EDITED_TITLE_OR_LABEL, null, this.chart);
-	}
-	
 	
 }

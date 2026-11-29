@@ -1,6 +1,7 @@
 package de.enflexit.df.core.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -562,30 +563,51 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		
 		// -- Ensure to add the default tab as first component ------
 		if (addTabData==true) {
-			this.addUpdateOrRemoveDetailViewTabComponent(TAB_DATA, this.getJScrollPaneData());
+			this.addUpdateOrRemoveDetailViewTabComponent(TAB_DATA, this.getJScrollPaneData(), 0);
 			tabsToRemove.remove(TAB_DATA);
 		}
 		
 		// --- Add service properties panels ------------------------
-		for (DetailViewTabComponent dvtc : detailViewTabComponentList) {
-			this.addUpdateOrRemoveDetailViewTabComponent(dvtc.getTabTitle(), dvtc.getTabComponent());
+		for (int i = 0; i < detailViewTabComponentList.size(); i++) {
+			DetailViewTabComponent dvtc = detailViewTabComponentList.get(i);
+			int tabIndex = addTabData==true ? (i+1) : i;
+			this.addUpdateOrRemoveDetailViewTabComponent(dvtc.getTabTitle(), dvtc.getTabComponent(), tabIndex);
 			tabsToRemove.remove(dvtc.getTabTitle());
 		}
 		
 		// --- Remove tabs that are not required here ---------------
-		tabsToRemove.forEach(dvtcTitle -> this.addUpdateOrRemoveDetailViewTabComponent(dvtcTitle, null));
+		tabsToRemove.forEach(dvtcTitle -> this.addUpdateOrRemoveDetailViewTabComponent(dvtcTitle, null, -1));
+		
+		// --- Refresh view -----------------------------------------
+		this.getJTabbedPaneDetailView().validate();
+		this.getJTabbedPaneDetailView().repaint();
+		
 	}
 	/**
 	 * Adds, replaces or removes a properties tab.
 	 *
 	 * @param title the title of the tab
 	 * @param componentToUse the component to use. Set this to <code>null</code> if you want to remove a component
+	 * @param targetTabIndex the target tab index
 	 */
-	private void addUpdateOrRemoveDetailViewTabComponent(String title, JComponent componentToUse) {
+	private void addUpdateOrRemoveDetailViewTabComponent(String title, JComponent componentToUse, int targetTabIndex) {
 		
 		if (title==null) return;
 		
-		// --- Check for previous components ------------------------
+		// ----------------------------------------------------------
+		// --- Check if just the title has changed ------------------
+		// ----------------------------------------------------------
+		int tabIndex = this.getDetailViewTabIndexOfComponent(componentToUse);
+		if (tabIndex!=-1) {
+			String oldTitle = this.getJTabbedPaneDetailView().getTitleAt(tabIndex);
+			if (title.equals(oldTitle)==false) {
+				this.getJTabbedPaneDetailView().setTitleAt(tabIndex, title);
+			}
+		}
+		
+		// ----------------------------------------------------------
+		// --- Check for previous components with that title --------
+		// ----------------------------------------------------------
 		JComponent oldComp = this.getDetailViewTabComponentByTitle(title);
 		if (oldComp!=null) {
 			// --- Remove old component? ----------------------------
@@ -597,12 +619,15 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		
 		// --- Add the component to use -----------------------------
 		if (componentToUse!=null) {
-			this.getJTabbedPaneDetailView().addTab(title, componentToUse);
+			if (this.getJTabbedPaneDetailView().getTabCount()-1 < targetTabIndex ) {
+				this.getJTabbedPaneDetailView().addTab(title, componentToUse);
+			} else {
+				this.getJTabbedPaneDetailView().setTitleAt(targetTabIndex, title);
+				if (this.getJTabbedPaneDetailView().getComponentAt(targetTabIndex)!=componentToUse) {
+					this.getJTabbedPaneDetailView().setComponentAt(targetTabIndex, componentToUse);
+				}
+			}
 		}
-		// --- Refresh view -----------------------------------------
-		this.getJTabbedPaneDetailView().validate();
-		this.getJTabbedPaneDetailView().repaint();
-		
 	}
 	
 	/**
@@ -619,6 +644,19 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			}
 		}
 		return null;
+	}
+	/**
+	 * Returns the detail view tab title of the specified component.
+	 * @param comp2SearchFor the comp 2 search for
+	 * @return the current title of the specified component
+	 */
+	private int getDetailViewTabIndexOfComponent(JComponent comp2SearchFor) {
+		for (int i = 0; i < this.getJTabbedPaneDetailView().getTabCount(); i++) {
+			if (this.getJTabbedPaneDetailView().getComponentAt(i)==comp2SearchFor) {
+				return i;
+			}
+		}
+		return -1;
 	}
 	/**
 	 * Returns the detail view tab title list.
@@ -1010,7 +1048,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		case DataController.DC_NEW_TREE_PATH_SELECTED:
 
 			// --- Remind currently selected property tab -----------
-			String selectedTab = this.getPropertiesConfigurationTitleSelected();
+			String selectedPropertiesTab = this.getPropertiesConfigurationTitleSelected();
 			
 			// --- Current selection has no table -------------------
 			if (this.currentDataViewConfiguration!=DataViewConfiguration.No_PropertiesConfiguration && this.isDescriptionPanelVisible()==false) {
@@ -1028,7 +1066,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				this.setDataViewConfiguration(DataViewConfiguration.No_PropertiesConfiguration);
 			} else {
 				// --- Reselect property tab, if available ---------- 
-				this.setPropertiesConfigurationTitleSelected(selectedTab);
+				this.setPropertiesConfigurationTitleSelected(selectedPropertiesTab);
 			}
 			break;
 			
@@ -1040,6 +1078,13 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			} else {
 				this.setCurrentDataViewConfiguration(this.lastDataViewConfiguration!=null ? this.lastDataViewConfiguration : DataViewConfiguration.PropertiesConfiguration_Right);
 			}
+			break;
+			
+		case DataController.DC_CHART_ADDED:
+		case DataController.DC_CHART_MOVED:
+		case DataController.DC_CHART_REMOVED:
+		case DataController.DC_CHART_EDITED_TITLE_OR_LABEL:
+			this.setDetailView(treeNode, dtnoDS);
 			break;
 			
 		case DataController.DC_CHART_SELECTED:

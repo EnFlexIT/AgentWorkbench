@@ -158,7 +158,6 @@ public class ChartHelper {
 		if (table.containsColumn(timeColumnName)==false) {
 			throw new IllegalArgumentException("Time column " + timeColumnName + " not found!");
 		}
-		
 		return createJFreeChartSeriesCollection(table, table.column(timeColumnName));
 	}
 	

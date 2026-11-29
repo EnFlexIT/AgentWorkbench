@@ -185,11 +185,11 @@ public class CheckBoxList<E> extends JList<E> {
 	
 	/**
 	 * Fire bulk selection changed.
+	 * @param isSelected the is selected
 	 */
-	private void fireBulkSelectionChanged() {
+	private void fireBulkSelectionChanged(boolean isSelected) {
 		if (this.isPauseChangeListeners()==false) {
-			CheckBoxListSelectionEvent<E> cblse = new CheckBoxListSelectionEvent<E>(this, -1, null, false, true);
-			this.notifyListeners(cblse);
+			this.notifyListeners(new CheckBoxListSelectionEvent<E>(this, -1, null, isSelected, true));
 		}
 	}
 	
@@ -214,7 +214,7 @@ public class CheckBoxList<E> extends JList<E> {
 				this.getSelectionModel().addSelectionInterval(i, i);
 			}
 		}
-		this.fireBulkSelectionChanged();
+		this.fireBulkSelectionChanged((items!=null && items.size()>0));
 	}
 	/**
 	 * Adds the provided item to the selection.

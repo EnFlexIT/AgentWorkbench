@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.util.List;
 
 import javax.swing.JButton;
@@ -32,7 +34,7 @@ import de.enflexit.df.core.workbook.DataWorkbook;
  *
  * @author Christian Derksen - SOFTEC - ICB - University of Duisburg-Essen
  */
-public class ChartIntegration extends JPanel implements PropertiesConfigurationPanelService, DetailViewPanelService, ActionListener {
+public class ChartIntegration extends JPanel implements DetailViewPanelService, PropertiesConfigurationPanelService, PropertyChangeListener, ActionListener {
 
 	private static final long serialVersionUID = -890032683256656426L;
 	
@@ -100,10 +102,10 @@ public class ChartIntegration extends JPanel implements PropertiesConfigurationP
 	 */
 	@Override
 	public JComponent getPropertiesConfigurationPanel(DataController dataController, DefaultMutableTreeNode treeNode) {
-		this.dataController = dataController;
-		this.dataTreeNode = treeNode;
-		this.getJPanelChartList().setTreeNodeSelection(this.dataController, this.dataTreeNode);
-		this.getJPanelChartConfiguration().setTreeNodeSelection(this.dataController, this.dataTreeNode);
+		this.setDataController(dataController);
+		this.setDataTreeNode(treeNode);
+		this.getJPanelChartList().setTreeNodeSelection(this.getDataController(), this.getDataTreeNode());
+		this.getJPanelChartConfiguration().setTreeNodeSelection(this.getDataController(), this.getDataTreeNode());
 		return this;
 	}
 	
@@ -120,17 +122,97 @@ public class ChartIntegration extends JPanel implements PropertiesConfigurationP
 	 */
 	@Override
 	public List<DetailViewTabComponent> getDetailViewPanels(DataController dataController, DefaultMutableTreeNode treeNode) {
-		this.dataController = dataController;
-		this.dataTreeNode = treeNode;
-		if (this.dataController!=null && this.dataTreeNode!=null) {
+		this.setDataController(dataController);
+		this.setDataTreeNode(treeNode);
+		if (this.getDataController()!=null && this.getDataTreeNode()!=null) {
 			// --- Do we have an open DataWorkbook ? ----------------
-			DataWorkbook dw = this.dataController.getSelectionModel().getSelectedDataWorkbook();
+			DataWorkbook dw = this.getDataController().getSelectionModel().getSelectedDataWorkbook();
 			if (dw!=null && dw.isOpen()==true) {
-				return this.getChartProcessor().getDetailViewPanels(this.dataController, this.getDataWorkbook());
+				return this.getChartProcessor().getDetailViewPanels(this.getDataController(), this.getDataWorkbook());
 			}
 		}
 		return null;
 	}
+	
+	/**
+	 * Sets the DataController.
+	 * @param dataController the new data controller
+	 */
+	private void setDataController(DataController dataController) {
+
+		if (this.dataController==null) {
+			// --- No DataController available ----------------------
+			if (dataController!=null) {
+				this.dataController = dataController;
+				this.dataController.addPropertyChangeListener(this);
+			}
+			
+		} else {
+			// --- We already know a DataController -----------------
+			if (dataController==null) {
+				this.dataController.removePropertyChangeListener(this);
+				this.dataController = dataController;
+			} else {
+				// --- Both are not null ----------------------------
+				if (dataController!=this.dataController) {
+					this.dataController.removePropertyChangeListener(this);
+					this.dataController = dataController;
+					this.dataController.addPropertyChangeListener(this);
+				}
+			}
+		}
+		
+	}
+	/**
+	 * Returns the DataController.
+	 * @return the data controller
+	 */
+	private DataController getDataController() {
+		return dataController;
+	}
+	/* (non-Javadoc)
+	 * @see java.beans.PropertyChangeListener#propertyChange(java.beans.PropertyChangeEvent)
+	 */
+	@Override
+	public void propertyChange(PropertyChangeEvent pce) {
+		
+		AbstractChart chart = null;
+				
+		switch (pce.getPropertyName()) {
+		case DataController.DC_CHART_EDITED_TITLE_OR_LABEL:
+			chart = (AbstractChart) pce.getNewValue();
+			this.getChartProcessor().updateLabel(this.getDataController(), this.getDataWorkbook(), chart);
+			break;
+			
+		case DataController.DC_CHART_DATA_SERIES_ADDED:
+			System.out.println();
+			break;
+			
+		case DataController.DC_CHART_DATA_SERIES_EDITED:
+			System.out.println();
+			break;
+			
+		case DataController.DC_CHART_DATA_SERIES_REMOVED:
+			System.out.println();
+			break;
+		}
+	}
+	
+	/**
+	 * Sets the current tree node.
+	 * @param dataTreeNode the new tree node
+	 */
+	private void setDataTreeNode(DefaultMutableTreeNode dataTreeNode) {
+		this.dataTreeNode = dataTreeNode;
+	}
+	/**
+	 * Returns the data tree node.
+	 * @return the data tree node
+	 */
+	private DefaultMutableTreeNode getDataTreeNode() {
+		return this.dataTreeNode;
+	}
+	
 	
 	/**
 	 * Returns the chart processor that contains all .
@@ -258,7 +340,7 @@ public class ChartIntegration extends JPanel implements PropertiesConfigurationP
 	 * @return the data workbook
 	 */
 	private DataWorkbook getDataWorkbook() {
-		DefaultMutableTreeNode searchNode = this.dataTreeNode;
+		DefaultMutableTreeNode searchNode = this.getDataTreeNode();
 		if (searchNode!=null) {
 			while (searchNode.getParent()!=null) {
 				if (searchNode.getUserObject() instanceof DTNO_DataWorkbook dwDTNO) {
@@ -270,9 +352,8 @@ public class ChartIntegration extends JPanel implements PropertiesConfigurationP
 		return null;
 	}
 	/**
-	 * Adds the new chart.
-	 *
-	 * @param absChart the abs chart
+	 * Adds a new chart to the current {@link DataWorkbook}.
+	 * @param absChart the actual instance of an {@link AbstractChart}
 	 */
 	private void addNewChart(AbstractChart absChart) {
 		
@@ -280,12 +361,12 @@ public class ChartIntegration extends JPanel implements PropertiesConfigurationP
 		
 		DataWorkbook dw = this.getDataWorkbook();
 		
-		absChart.setChartId(this.dataController.getNewChartID(dw));
+		absChart.setChartId(this.getDataController().getNewChartID(dw));
 		absChart.setTitle("New " + absChart.getClass().getSimpleName());
 		absChart.setShowLegend(true);
 
 		// --- Add to the list of charts for the workbook --------
-		this.dataController.addChart(dw, absChart);
+		this.getDataController().addChart(dw, absChart);
 	}
 	
 }

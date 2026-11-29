@@ -149,6 +149,69 @@ public class ChartProcessor {
 	}
 
 	/**
+	 * Updates the labels of the specified chart.
+	 *
+	 * @param dataController the data controller
+	 * @param dataWorkbook the data workbook
+	 * @param absChart the chart
+	 */
+	public void updateLabel(DataController dataController, DataWorkbook dataWorkbook, AbstractChart absChart) {
+
+		if (absChart==null) return;
+		
+		// --- Get ChartDefinition and JFreeChart chart panel ------- 
+		ChartDefinition chartDefinition = this.findChartDefinition(this.getChartDefinitionList(dataController, dataWorkbook), absChart);
+		ChartPanel chartPanel = chartDefinition.getChartPanel();
+		
+		JFreeChart jfChart = chartPanel.getChart();
+		jfChart.setTitle(absChart.getTitle());
+		
+		if (jfChart.getPlot() instanceof CategoryPlot<?, ?> catPlot) {
+			
+			boolean horizontal = catPlot.getOrientation() == PlotOrientation.HORIZONTAL;
+			catPlot.getDomainAxis().setLabel(horizontal ? absChart.getyAxisLabel() : absChart.getxAxisLabel());
+			catPlot.getRangeAxis().setLabel(horizontal ? absChart.getxAxisLabel() : absChart.getyAxisLabel());
+			if (catPlot.getRangeAxis(1)!=null) {
+				catPlot.getRangeAxis(1).setLabel(this.getSecondaryYAxisLabel(absChart));
+			}
+			
+		} else if (jfChart.getPlot() instanceof XYPlot<?> xyPlot) {
+			boolean horizontal = xyPlot.getOrientation() == PlotOrientation.HORIZONTAL;
+			xyPlot.getDomainAxis().setLabel(horizontal ? absChart.getyAxisLabel() : absChart.getxAxisLabel());
+			xyPlot.getRangeAxis().setLabel(horizontal ? absChart.getxAxisLabel() : absChart.getyAxisLabel());
+			if (xyPlot.getRangeAxis(1)!=null) {
+				xyPlot.getRangeAxis(1).setLabel(this.getSecondaryYAxisLabel(absChart));
+			}
+			
+		}
+	}
+	
+	/**
+	 * Returns the secondary Y axis label.
+	 *
+	 * @param absChart the chart
+	 * @return the secondary Y axis label
+	 */
+	private String getSecondaryYAxisLabel(AbstractChart absChart) {
+		
+		String secYAxisLabel = null;
+		
+		if (absChart instanceof BarChart barChart) {
+			secYAxisLabel = barChart.getSecondaryYAxisLabel();
+		} else if (absChart instanceof @SuppressWarnings("unused") PieChart pieChart) {
+			
+		} else if (absChart instanceof ScatterPlot scatterPlot) {
+			secYAxisLabel = scatterPlot.getSecondaryYAxisLabel();
+		} else if (absChart instanceof TimeSeriesChart tsChart) {
+			secYAxisLabel = tsChart.getSecondaryYAxisLabel();
+		} else if (absChart instanceof LineChart lineChart) {
+			secYAxisLabel = lineChart.getSecondaryYAxisLabel();
+		}
+		return secYAxisLabel;
+	}
+	
+	
+	/**
 	 * Factory to create a chart.
 	 * @return the chart
 	 */
@@ -437,7 +500,4 @@ public class ChartProcessor {
 		}
 	}
 
-
-
-	
 }

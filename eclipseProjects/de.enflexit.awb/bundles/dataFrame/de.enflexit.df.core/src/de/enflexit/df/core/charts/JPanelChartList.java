@@ -59,7 +59,8 @@ public class JPanelChartList extends JPanel implements PropertyChangeListener, A
 	
 	private DefaultListModel<AbstractChart> listModelCharts;
 	private JList<AbstractChart> jListCharts;
-
+	private boolean pauseListSelectionListener;
+	
 	
 	/**
 	 * Instantiates a new j panel chart list.
@@ -188,12 +189,18 @@ public class JPanelChartList extends JPanel implements PropertyChangeListener, A
 				@Override
 				public void valueChanged(ListSelectionEvent lse) {
 					if (lse.getValueIsAdjusting()==true) return;
-					if (JPanelChartList.this.dataController==null) return;
-					JPanelChartList.this.dataController.getSelectionModel().setSelectedCharts(JPanelChartList.this.getJListCharts().getSelectedValuesList());
+					if (JPanelChartList.this.dataController==null || JPanelChartList.this.pauseListSelectionListener==true) return;
+					JPanelChartList.this.informAboutListSelection();
 				}
 			});
 		}
 		return jListCharts;
+	}
+	/**
+	 * Informs the property listener of the DataController about a new list selection.
+	 */
+	private void informAboutListSelection() {
+		this.dataController.getSelectionModel().setSelectedCharts(this.getJListCharts().getSelectedValuesList());
 	}
 	
 	
@@ -330,10 +337,18 @@ public class JPanelChartList extends JPanel implements PropertyChangeListener, A
 		this.getDataWorkbook().getChartList().remove(idxOld);
 		this.getDataWorkbook().getChartList().add(idxNew, chartToMove);
 		
+		// --- Pause list selection listener --------------
+		this.pauseListSelectionListener = true;
+
 		this.getListModelCharts().remove(idxOld);
 		this.getListModelCharts().add(idxNew, chartToMove);
+		this.dataController.firePropertyChange(DataController.DC_CHART_MOVED, null, chartToMove);
 		
 		this.getJListCharts().setSelectedValue(chartToMove, true);
+		this.informAboutListSelection();
+		
+		// --- Activate list selection listener -----------
+		this.pauseListSelectionListener = false;
 	}
 	
 	
