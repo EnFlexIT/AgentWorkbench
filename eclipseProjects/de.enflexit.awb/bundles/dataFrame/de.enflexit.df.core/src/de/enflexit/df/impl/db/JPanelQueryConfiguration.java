@@ -61,6 +61,9 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 
 	private static final long serialVersionUID = 1582587866051687200L;
 	
+	private static final int USER_REPLY_MODIFY_QUERY = 0;
+	private static final int USER_REPLY_CREATE_NEW_QUERY = 1;
+	
 	private DatabaseDataSourceIntegration databaseDataSourceIntegration;
 	
 	private enum EditState {
@@ -104,7 +107,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private JPanelTableDictionary jPanelTableDictionary;
 	
 	private DatabaseConnection databaseConnection;
-	
 	
 	/**
 	 * Instantiates a new JPanel that enables to configure queries.
@@ -158,8 +160,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		this.getDatabaseQueryList().remove(dbQueryToRemove);
 		this.saveDatabaseQueryList();
 	}
-	
-	
 	
 	/**
 	 * Adds the specified DatabaseQuery as sub node.
@@ -219,7 +219,7 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0};
 		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 		gridBagLayout.columnWeights = new double[]{0.0, 0.0, 0.0, 1.0};
-		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
 		this.setLayout(gridBagLayout);
 		
 		GridBagConstraints gbc_jLabelHeader = new GridBagConstraints();
@@ -362,8 +362,10 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 						DatabaseQuery dbQuery = (DatabaseQuery) JPanelQueryConfiguration.this.getJTableDatabaseQueries().getValueAt(rowSelected, 0);
 						JPanelQueryConfiguration.this.setDatabaseQuery(dbQuery);
 						JPanelQueryConfiguration.this.setEditState(EditState.EditKnownEntry);
+						JPanelQueryConfiguration.this.updateDictionaryPanelSelections();
 					} else {
 						JPanelQueryConfiguration.this.selectDataBaseQueryInTable(JPanelQueryConfiguration.this.getDatabaseQuery());
+						JPanelQueryConfiguration.this.updateDictionaryPanelSelections();
 					}
 				}
 			});
@@ -977,12 +979,20 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private DatabaseQuery createNewDatabaseQuery() {
 		DatabaseQuery dbq = new DatabaseQuery();
 		// --- If a table is selected in the sub panel, use that --------------
-		String tableName = this.getTableNameForQuery();
-		String sortColumn = this.getSortColumnForQuery(tableName);
 		dbq.setNumber(this.getTableModelDatabaseQuery().getRowCount() + 1);
 		dbq.setName("New database query");
-		dbq.setSqlStatement("SELECT " + this.getJPanelTableDictionary().getColumnSelectionString() + " FROM " + tableName + " ORDER BY " + sortColumn + ";");
+		dbq.setSqlStatement(this.createNewSelectQueryString());
 		return dbq;
+	}
+	
+	/**
+	 * Creates a new select query string. Uses the table and columns selected at the table dictionary panel if possible.  
+	 * @return the query string
+	 */
+	private String createNewSelectQueryString() {
+		String tableName = this.getTableNameForQuery();
+		String sortColumn = this.getSortColumnForQuery(tableName);
+		return "SELECT " + this.getJPanelTableDictionary().getColumnSelectionString() + " FROM " + tableName + " ORDER BY " + sortColumn + ";";
 	}
 	
 	/**
@@ -1005,18 +1015,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 			temporalColumnName = TableHelper.getTemporalColumnName(columnsList);
 		}
 		return temporalColumnName!=null ? temporalColumnName : "date_time";
-	}
-	
-	/**
-	 * Replaces the column selection part of a SQL select statement.
-	 * @param sqlStatement the original sql statement
-	 * @param selectColumnsPart the new select columns part to insert
-	 * @return the updated statement
-	 */
-	private String replaceSelectColumnPart(String sqlStatement, String selectColumnsPart) {
-		String partBefore = sqlStatement.substring(0, "SELECT ".length());
-		String partAfter = sqlStatement.substring(sqlStatement.indexOf(" FROM"));
-		return partBefore + selectColumnsPart + partAfter;
 	}
 	
 	/**
@@ -1119,10 +1117,7 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 
 		if (ae.getSource()==this.getJButtonQueryAdd()) {
 			// --- Create a new, unsaved DatabaseQuery --------------
-			this.getJTableDatabaseQueries().clearSelection();
-			this.getJTextFieldName().requestFocusInWindow();
-			this.setDatabaseQuery(this.createNewDatabaseQuery());
-			this.setEditState(EditState.EditNewEntryUnsaved);
+			this.createAndSetNewDatabaseQuery();
 			
 		} else if (ae.getSource()==this.getJButtonQuerySave()) {
 			// --- Save the current query settings ------------------
@@ -1272,25 +1267,79 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 					this.getJTableDatabaseQueries().setRowSelectionInterval(0, 0);
 				}
 			}
-		} else if (evt.getPropertyName().equals(JPanelTableDictionary.TABLE_SELECTION_CHANGED)) {
-			if (this.getDatabaseQuery()!=null) {
-				// --- If another table was selected, create a completely new query.
-				DatabaseQuery newQuery = this.createNewDatabaseQuery();
-				newQuery.setName(this.getDatabaseQuery().getName());
-				this.setDatabaseQuery(newQuery);
-				this.setEditState(EditState.EditNewEntryUnsaved);
-			}
-		} else if (evt.getPropertyName().equals(JPanelTableDictionary.COLUMN_SELECTION_CHANGED)) {
-			if (this.getDatabaseQuery()!=null) {
-				// --- If the table selection was changed, update the existing SQL statement.
-				String sqlStatement = this.getDatabaseQuery().getSqlStatement();
-				String newStatement = this.replaceSelectColumnPart(sqlStatement, this.getJPanelTableDictionary().getColumnSelectionString());
-				DatabaseQuery newQuery = DatabaseQuery.fromConfigurationString(this.getDatabaseQuery().toConfigurationString());
-				newQuery.setSqlStatement(newStatement);
-				this.setDatabaseQuery(newQuery);	
-				this.setEditState(EditState.EditNewEntryUnsaved);
+		} else if (evt.getPropertyName().equals(JPanelTableDictionary.REBUILD_STATEMENT_CLICKED)) {
+			
+			System.out.println("EditState: " + this.getEditState());
+			
+			if (this.getEditState()==EditState.NoEditing) {
+				this.createAndSetNewDatabaseQuery();
+			} else {
+				int userReply = this.showNewOrChangeDialog();
+				switch (userReply) {
+				case USER_REPLY_MODIFY_QUERY: 
+					// --- User chose to change the existing query
+					this.updateDatabaseQuery();
+					break;
+				case USER_REPLY_CREATE_NEW_QUERY:
+					// --- User chose to create a new statement. If there are unsaved changes, ask for confirmation.
+					if (this.isContinueFocusChangeOfDatabaseQuery()==true) {
+						this.createAndSetNewDatabaseQuery();
+					}
+				}
 			}
 		}
+	}
+	
+	/**
+	 * Displays a dialog to ask the user if he wants to change an existing query or create a new one.
+	 * @return the return value (0: Update Existing Query, 1: Create New Query, 2: Canceled (button), -1: Canceled (x top right))
+	 */
+	private int showNewOrChangeDialog() {
+		String[] options = {"Modify existing", "Create new", "Cancel"};
+		String title = "Modify existing query?";
+		String message ="Do you want to modify the existing database query, or create a new one from the selection?";
+		Window owner = OwnerDetection.getOwnerWindowForComponent(this);
+		return AwbMessageDialog.showOptionDialog(owner, message, title, AwbMessageDialog.DEFAULT_OPTION, AwbMessageDialog.QUESTION_MESSAGE, null, options, options[0]);
+	}
+	
+	/**
+	 * Creates a new database query and sets it to the UI elements.
+	 */
+	private void createAndSetNewDatabaseQuery() {
+		this.getJTableDatabaseQueries().clearSelection();
+		this.getJTextFieldName().requestFocusInWindow();
+		this.setDatabaseQuery(this.createNewDatabaseQuery());
+		this.setEditState(EditState.EditNewEntryUnsaved);
+	}
+	
+	/**
+	 * Updates an existing database query.
+	 */
+	private void updateDatabaseQuery( ) {
+		String selectStatement = this.createNewSelectQueryString();
+		this.getDatabaseQuery().setSqlStatement(selectStatement);
+		this.getJTextAreaSqlStatement().setText(selectStatement);
+		this.setEditState(EditState.EditKnownEntryUnsaved);
+	}
+	
+	/**
+	 * Updates the selections in the DictionaryPanl (JList and JTable) according to the currently selected statements.
+	 */
+	private void updateDictionaryPanelSelections() {
+	
+		String currenttStatement = this.getDatabaseQuery().getSqlStatement();
+		int columnPartsStart = "SELECT ".length();
+		int columnPartsEnd = currenttStatement.indexOf(" FROM");
+		
+		int tablePartStart = currenttStatement.indexOf(" FROM ") + " FROM ".length();
+		int tablePartsEnd = currenttStatement.indexOf(" ORDER BY ");
+		if (tablePartsEnd==-1)  tablePartsEnd = currenttStatement.indexOf(currenttStatement.indexOf(";"));
+		
+		String columnsToSelect = currenttStatement.substring(columnPartsStart, columnPartsEnd);
+		String tableToSelect = currenttStatement.substring(tablePartStart, tablePartsEnd);
+		
+		this.getJPanelTableDictionary().setSelectedTable(tableToSelect);
+		this.getJPanelTableDictionary().setSelectedColumns(columnsToSelect);
 		
 	}
 	
