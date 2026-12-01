@@ -14,6 +14,7 @@ import de.enflexit.charts.model.LineChart;
 import de.enflexit.charts.model.PieChart;
 import de.enflexit.charts.model.ScatterPlot;
 import de.enflexit.charts.model.TimeSeriesChart;
+import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
 
 import java.awt.Insets;
@@ -404,6 +405,6 @@ public class JPanelChartConfigurationBase extends JPanel implements DocumentList
 	 * Inform base configuration changed.
 	 */
 	private void informBaseConfigurationChanged() {
-		this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_EDITED_TITLE_OR_LABEL, null, this.chart);
+		this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_EDITED_TITLE_OR_LABEL, null, AffectedDataObjects.create(this.chart));
 	}
 }

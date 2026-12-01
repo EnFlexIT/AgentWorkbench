@@ -60,7 +60,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private static final long serialVersionUID = -9203558305257293840L;
 
 	private DataController dataController;
-	private DefaultMutableTreeNode dataTreeNode;
+	//private DefaultMutableTreeNode dataTreeNode;
 	
 	private AbstractChart chart;
 	private DataSeriesWithReference dataSeries;
@@ -132,12 +132,12 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		gbc_jScrollPaneDataSeries.gridx = 0;
 		gbc_jScrollPaneDataSeries.gridy = 1;
 		add(getJScrollPaneDataSeries(), gbc_jScrollPaneDataSeries);
+		
 		GridBagConstraints gbc_jButtonAddSeries = new GridBagConstraints();
 		gbc_jButtonAddSeries.insets = new Insets(5, 5, 0, 5);
 		gbc_jButtonAddSeries.gridx = 3;
 		gbc_jButtonAddSeries.gridy = 1;
 		add(getJButtonAddSeries(), gbc_jButtonAddSeries);
-		
 		GridBagConstraints gbc_jButtonMoveUp = new GridBagConstraints();
 		gbc_jButtonMoveUp.insets = new Insets(15, 5, 0, 5);
 		gbc_jButtonMoveUp.gridx = 3;
@@ -148,13 +148,13 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		gbc_jButtonMoveDown.gridx = 3;
 		gbc_jButtonMoveDown.gridy = 3;
 		this.add(this.getJButtonMoveDown(), gbc_jButtonMoveDown);
-		
 		GridBagConstraints gbc_jButtonDelete = new GridBagConstraints();
 		gbc_jButtonDelete.insets = new Insets(15, 5, 0, 5);
 		gbc_jButtonDelete.anchor = GridBagConstraints.SOUTH;
 		gbc_jButtonDelete.gridx = 3;
 		gbc_jButtonDelete.gridy = 4;
 		this.add(this.getJButtonDelete(), gbc_jButtonDelete);
+		
 		GridBagConstraints gbc_jLabelDataSeriesLabel = new GridBagConstraints();
 		gbc_jLabelDataSeriesLabel.insets = new Insets(5, 5, 0, 0);
 		gbc_jLabelDataSeriesLabel.anchor = GridBagConstraints.WEST;
@@ -187,11 +187,11 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		gbc_textFieldNodeSelection.gridx = 1;
 		gbc_textFieldNodeSelection.gridy = 6;
 		add(getJTextFieldNodeSelection(), gbc_textFieldNodeSelection);
-		GridBagConstraints gbc_jButtonSmartInser = new GridBagConstraints();
-		gbc_jButtonSmartInser.insets = new Insets(5, 5, 0, 5);
-		gbc_jButtonSmartInser.gridx = 3;
-		gbc_jButtonSmartInser.gridy = 6;
-		add(getJToggleButtonSmartInsert(), gbc_jButtonSmartInser);
+		GridBagConstraints gbc_jButtonSmartInsert = new GridBagConstraints();
+		gbc_jButtonSmartInsert.insets = new Insets(5, 5, 0, 5);
+		gbc_jButtonSmartInsert.gridx = 3;
+		gbc_jButtonSmartInsert.gridy = 6;
+		add(getJToggleButtonSmartInsert(), gbc_jButtonSmartInsert);
 		GridBagConstraints gbc_jPanelColumnSelection = new GridBagConstraints();
 		gbc_jPanelColumnSelection.insets = new Insets(10, 5, 5, 5);
 		gbc_jPanelColumnSelection.gridwidth = 4;
@@ -446,7 +446,6 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		}
 		return jPanelColumnSelectionY;
 	}
-	
 	/**
 	 * Removes the column description selection from Y.
 	 * @param cd the ColumnDescription to remove
@@ -456,12 +455,14 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		String seriesName = getSeriesNameFromColumnName(cd.getColumnName());
 		DataSeries ds2Remove = getDataSeriesBySeriesLabel(seriesName);
 		if (ds2Remove!=null) {
-			isPauseDataSeriesListListener = true;
-			chart.getDataSeries().remove(ds2Remove);
-			getDataSeriesListModel().removeElement(ds2Remove);
-			isPauseDataSeriesListListener = false;
+			this.isPauseDataSeriesListListener = true;
+			this.chart.getDataSeries().remove(ds2Remove);
+			this.getDataSeriesListModel().removeElement(ds2Remove);
+			this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_REMOVED, AffectedDataObjects.create(this.chart, ds2Remove), null);
+			this.isPauseDataSeriesListListener = false;
 		}
 	}
+	
 	
 	/**
 	 * Sets the current tree node selection.
@@ -471,7 +472,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	 */
 	public void setTreeNodeSelection(DataController dataController, DefaultMutableTreeNode dataTreeNode) {
 		this.dataController = dataController;
-		this.dataTreeNode = dataTreeNode;
+		//this.dataTreeNode = dataTreeNode; // --- Not used here ---
 		this.getJTextFieldNodeSelection().setDataController(this.dataController);
 	}
 	
@@ -530,7 +531,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 					// --------------------------------------------------------
 					// --- Extract the relevant parts of the reference -------- 
 					// --------------------------------------------------------
-					DataSeriesReference dsRef = new DataSeriesReference(jointReference);
+					ReferenceAnalyzer dsRef = new ReferenceAnalyzer(jointReference);
 					
 					this.referenceTable = dsRef.getTableReference();
 					List<String> columnList = dsRef.getColumnReferences();
@@ -550,7 +551,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 							if (dsCheck instanceof DataSeriesWithReference dsWRefCheck) {
 								if (dsWRefCheck.getReference().startsWith(this.referenceTable)) {
 									// --- Found reference to same table ------
-									DataSeriesReference dsRefCheck = new DataSeriesReference(dsWRefCheck.getReference());
+									ReferenceAnalyzer dsRefCheck = new ReferenceAnalyzer(dsWRefCheck.getReference());
 									if (dsRefCheck.getColumnReferences().size()>=2) {
 										// --- Get 2. column ------------------
 										String yColumn = dsRefCheck.getColumnReferences().get(1);
@@ -654,16 +655,24 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 				String seriesReference = this.referenceTable + ".COL(" + seriesColumnString + ")";
 				
 				// --- Get the default name of the series -----------
+				boolean newDataSeries = false;
 				String seriesLabel = this.getSeriesNameFromColumnName(yColumn);
-				DataSeriesWithReference dsKnown = this.getDataSeriesBySeriesLabel(seriesLabel);
-				if (dsKnown==null) {
+				DataSeriesWithReference dsWork = this.getDataSeriesBySeriesLabel(seriesLabel);
+				if (dsWork==null) {
 					DataSeriesWithReference dsNew = new DataSeriesWithReference();
 					dsNew.setLabel(seriesLabel);
 					this.chart.addDataSeriesItem(dsNew);
 					this.getDataSeriesListModel().addElement(dsNew);
-					dsKnown = dsNew;
+					newDataSeries = true;
+					dsWork = dsNew;
 				}
-				dsKnown.setReference(seriesReference);
+				if (dsWork.getReference()!=null && dsWork.getReference().equals(seriesReference)==true) continue;
+				dsWork.setReference(seriesReference);
+				if (newDataSeries==true) {
+					this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_ADDED, null, AffectedDataObjects.create(this.chart, dsWork));
+				} else {
+					this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_EDITED, null, AffectedDataObjects.create(this.chart, dsWork));
+				}
 			}
 			this.isPauseDataSeriesListListener=false;
 			
@@ -674,10 +683,10 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 				String yColumn = referenceYColumns!=null && referenceYColumns.size()>0 ? referenceYColumns.get(0) : "";
 				String seriesReference = this.referenceTable + ".COL(" + xColumn + "," + yColumn + ")";
 				this.dataSeries.setReference(seriesReference); 
+				this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_EDITED, null, AffectedDataObjects.create(this.chart, this.dataSeries));
 			}
 			
 		}
-		this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_EDITED, null, AffectedDataObjects.create(this.chart));
 
 	}
 	
@@ -866,6 +875,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		if (de.getDocument()==this.getJTextFieldLabel().getDocument()) {
 			this.dataSeries.setLabel(this.getJTextFieldLabel().getText().trim());
 			this.getJListDataSerieses().repaint();
+			this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_DATA_SERIES_EDITED, null, AffectedDataObjects.create(this.chart, this.dataSeries));
 			
 		}
 		

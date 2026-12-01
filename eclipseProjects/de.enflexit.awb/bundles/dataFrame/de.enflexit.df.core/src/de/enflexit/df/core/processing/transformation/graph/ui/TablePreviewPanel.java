@@ -15,8 +15,8 @@ import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import de.enflexit.df.core.model.TablesawTableModel;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
-import de.enflexit.df.core.processing.ui.JTableHelper;
 import de.enflexit.df.core.ui.DateTimeTableCellRenderer;
+import de.enflexit.df.core.ui.JTableHelper;
 
 /**
  * This class combines a table view and an optional chart view of the table data.

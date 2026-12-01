@@ -17,6 +17,7 @@ import javax.swing.tree.DefaultMutableTreeNode;
 
 import de.enflexit.charts.model.AbstractChart;
 import de.enflexit.charts.model.BarChart;
+import de.enflexit.charts.model.DataSeries;
 import de.enflexit.charts.model.LineChart;
 import de.enflexit.charts.model.PieChart;
 import de.enflexit.charts.model.ScatterPlot;
@@ -24,6 +25,7 @@ import de.enflexit.charts.model.TimeSeriesChart;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.extension.DetailViewPanelService;
 import de.enflexit.df.core.extension.PropertiesConfigurationPanelService;
+import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.model.treeNode.DTNO_Base;
 import de.enflexit.df.core.model.treeNode.DTNO_DataWorkbook;
@@ -176,24 +178,28 @@ public class ChartIntegration extends JPanel implements DetailViewPanelService, 
 	@Override
 	public void propertyChange(PropertyChangeEvent pce) {
 		
+		AffectedDataObjects adoNew = AffectedDataObjects.getAffectedDataObjects(pce.getNewValue());
+		AffectedDataObjects adoOld = AffectedDataObjects.getAffectedDataObjects(pce.getOldValue());
 		AbstractChart chart = null;
-				
+		DataSeries ds = null;
+		
 		switch (pce.getPropertyName()) {
 		case DataController.DC_CHART_EDITED_TITLE_OR_LABEL:
-			chart = (AbstractChart) pce.getNewValue();
+			chart = adoNew.getChart();
 			this.getChartProcessor().updateLabel(this.getDataController(), this.getDataWorkbook(), chart);
 			break;
 			
 		case DataController.DC_CHART_DATA_SERIES_ADDED:
-			System.out.println();
-			break;
-			
 		case DataController.DC_CHART_DATA_SERIES_EDITED:
-			System.out.println();
+			chart = adoNew.getChart();
+			ds = adoNew.getDataSeries();
+			this.getChartProcessor().executeActionForDataSeriesOfChart(this.getDataController(), this.getDataWorkbook(), chart, ds, pce.getPropertyName());
 			break;
 			
 		case DataController.DC_CHART_DATA_SERIES_REMOVED:
-			System.out.println();
+			chart = adoOld.getChart();
+			ds = adoOld.getDataSeries();
+			this.getChartProcessor().executeActionForDataSeriesOfChart(this.getDataController(), this.getDataWorkbook(), chart, ds, pce.getPropertyName());
 			break;
 		}
 	}

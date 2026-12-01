@@ -2,7 +2,11 @@ package de.enflexit.df.core.charts;
 
 import java.awt.BasicStroke;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
@@ -13,6 +17,7 @@ import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.ValueAxis;
 import org.jfree.chart.labels.StandardPieSectionLabelGenerator;
 import org.jfree.chart.plot.CategoryPlot;
+import org.jfree.chart.plot.Plot;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.plot.pie.PiePlot;
@@ -23,14 +28,20 @@ import org.jfree.chart.swing.ChartPanel;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.general.DefaultPieDataset;
 import org.jfree.data.general.PieDataset;
+import org.jfree.data.time.Day;
+import org.jfree.data.time.Millisecond;
 import org.jfree.data.time.Month;
+import org.jfree.data.time.RegularTimePeriod;
 import org.jfree.data.time.TimeSeries;
 import org.jfree.data.time.TimeSeriesCollection;
+import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
 import de.enflexit.charts.model.AbstractChart;
 import de.enflexit.charts.model.BarChart;
+import de.enflexit.charts.model.DataSeries;
+import de.enflexit.charts.model.DataSeriesWithReference;
 import de.enflexit.charts.model.LineChart;
 import de.enflexit.charts.model.PieChart;
 import de.enflexit.charts.model.ScatterPlot;
@@ -39,6 +50,12 @@ import de.enflexit.common.swing.AwbThemeColor;
 import de.enflexit.df.core.extension.DetailViewPanelService.DetailViewTabComponent;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.workbook.DataWorkbook;
+import tech.tablesaw.api.DateColumn;
+import tech.tablesaw.api.DateTimeColumn;
+import tech.tablesaw.api.InstantColumn;
+import tech.tablesaw.api.NumericColumn;
+import tech.tablesaw.api.Table;
+import tech.tablesaw.columns.Column;
 
 /**
  * The Class ChartProcessor.
@@ -105,7 +122,7 @@ public class ChartProcessor {
 		// --- First some maintenance ---------------------
 		List<AbstractChart> chartsInWorkbook = dataWorkbook.getChartList();
 		List<ChartDefinition> cdList = this.getChartDefinitionList(dataController, dataWorkbook);
-		this.synchronizeChartDefinitionList(chartsInWorkbook, cdList);
+		this.synchronizeChartDefinitionList(dataController, chartsInWorkbook, cdList);
 		
 		// --- Prepare return value -----------------------
 		List<DetailViewTabComponent> dvCompList = new ArrayList<>();
@@ -118,10 +135,11 @@ public class ChartProcessor {
 	/**
 	 * Synchronize chart definition list.
 	 *
+	 * @param dataController the data controller
 	 * @param chartsInWorkbook the charts in workbook
 	 * @param chartDefinitionList the chart definition list
 	 */
-	private void synchronizeChartDefinitionList(List<AbstractChart> chartsInWorkbook, List<ChartDefinition> chartDefinitionList) {
+	private void synchronizeChartDefinitionList(DataController dataController, List<AbstractChart> chartsInWorkbook, List<ChartDefinition> chartDefinitionList) {
 
 		List<ChartDefinition> cdList = new ArrayList<>(chartDefinitionList);
 		chartDefinitionList.clear();
@@ -129,7 +147,7 @@ public class ChartProcessor {
 		for (AbstractChart chart : chartsInWorkbook) {
 			ChartDefinition cd = this.findChartDefinition(cdList, chart);
 			if (cd==null) {
-				cd = new ChartDefinition(chart, new ChartPanel(this.createChart(chart)));
+				cd = new ChartDefinition(chart, new ChartPanel(this.createChart(dataController, chart)));
 			}
 			chartDefinitionList.add(cd);
 		}
@@ -210,33 +228,90 @@ public class ChartProcessor {
 		return secYAxisLabel;
 	}
 	
+	/**
+	 * Adds the edit or remove chart.
+	 *
+	 * @param dataController the data controller
+	 * @param dataWorkbook the data workbook
+	 * @param absChart the actual instance of a chart that extends an {@link AbstractChart}
+	 * @param dataSeries the data series
+	 * @param action the actual action to be executed
+	 */
+	@SuppressWarnings("unchecked")
+	public void executeActionForDataSeriesOfChart(DataController dataController, DataWorkbook dataWorkbook, AbstractChart absChart, DataSeries dataSeries, String action) {
+		
+		ChartDefinition chartDefinition = this.findChartDefinition(this.getChartDefinitionList(dataController, dataWorkbook), absChart);
+		ChartPanel chartPanel = chartDefinition.getChartPanel();
+		
+		JFreeChart jfChart = chartPanel.getChart();
+		Plot plot = jfChart.getPlot();
+		if (plot instanceof CategoryPlot<?, ?> cPlot) {
+			if (cPlot.getDataset() instanceof DefaultCategoryDataset<?, ?> catData) {
+				// catData.getRowKeys()    -> series (e.g. "Limosine", "Kombi")
+				// catData.getColumnKeys() -> categories (e.g. "VW", "BMW")
+				// catData.getValue(rowKey, columnKey)
+			}
+			
+		} else if (plot instanceof PiePlot<?> pPlot) {
+			if (pPlot.getDataset() instanceof DefaultPieDataset<?> pieData) {
+				// pieData.getKeys()
+				// pieData.getValue(key)
+			}
+			
+		} else if (plot instanceof XYPlot xyPlot) {
+			XYDataset<?> xyDataset = xyPlot.getDataset();
+			if (xyDataset instanceof TimeSeriesCollection tsColl) {
+				this.updateTimeSeries(dataController, tsColl, absChart, (DataSeriesWithReference) dataSeries, action);
+			} else if (xyDataset instanceof XYSeriesCollection xyColl) {
+				this.updateXYSeries(dataController, xyColl, absChart, (DataSeriesWithReference) dataSeries, action);
+			}
+		}
+	}
 	
 	/**
 	 * Factory to create a chart.
+	 *
+	 * @param dataController the DataController
+	 * @param chart the chart
 	 * @return the chart
 	 */
-	private JFreeChart createChart(AbstractChart chart) {
+	private JFreeChart createChart(DataController dataController, AbstractChart chart) {
 		
 		JFreeChart jfChart = null;
 		if (chart instanceof BarChart barChart) {
-			jfChart = ChartFactory.createBarChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createCategoryDataset(barChart), PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
+			jfChart = ChartFactory.createBarChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createCategoryDataset(), PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
 			this.configureCategoryPlot(jfChart);
+			
 		} else if (chart instanceof PieChart pieChart) {
-			jfChart = ChartFactory.createPieChart(chart.getTitle(), this.createPieDataset(pieChart), chart.getShowLegend(), true, false);
+			PieDataset<String> pieDataset = this.createPieDataset();
+			
+			jfChart = ChartFactory.createPieChart(chart.getTitle(), pieDataset, chart.getShowLegend(), true, false);
 			this.configurePiePlot(jfChart);
+			
 		} else if (chart instanceof ScatterPlot scatterPlot) {
-			jfChart = ChartFactory.createScatterPlot(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createScatterDataset(scatterPlot), PlotOrientation.HORIZONTAL, chart.getShowLegend(), true, false);
+			XYSeriesCollection<String> xyCollection = this.createXYLineDataset();
+			this.addAllXYSeries(dataController, xyCollection, scatterPlot);
+			jfChart = ChartFactory.createScatterPlot(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), xyCollection, PlotOrientation.HORIZONTAL, chart.getShowLegend(), true, false);
 			this.configureXYPlot(jfChart);
+			
 		} else if (chart instanceof TimeSeriesChart tsChart) {
-			jfChart = ChartFactory.createTimeSeriesChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createTimeSeriesDataset(tsChart), chart.getShowLegend(), true, false);
+			TimeSeriesCollection<String> tsCollection = this.createTimeSeriesDataset();
+			this.addAllTimeSeries(dataController, tsCollection, tsChart);
+			jfChart = ChartFactory.createTimeSeriesChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), tsCollection, chart.getShowLegend(), true, false);
 			this.configureXYPlot(jfChart);
+			
 		} else if (chart instanceof LineChart lineChart) {
-			jfChart = ChartFactory.createXYLineChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createXYLineDataset(lineChart), PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
+			XYSeriesCollection<String> xyCollection = this.createXYLineDataset();
+			this.addAllXYSeries(dataController, xyCollection, lineChart);
+			jfChart = ChartFactory.createXYLineChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), xyCollection, PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
 			this.configureXYPlot(jfChart);
+			
 		}
 
 		// --- Some base configuration --------------------
 		if (jfChart!=null) {
+			jfChart.getTitle().setPaint(AwbThemeColor.RegularText.getColor());
+			
 			jfChart.setBackgroundPaint(AwbThemeColor.Chart_Background.getColor());
 			jfChart.setBorderPaint(AwbThemeColor.Chart_GridLine.getColor());
 			
@@ -250,7 +325,7 @@ public class ChartProcessor {
 	 * Creates the category dataset.
 	 * @return the default category dataset
 	 */
-	private DefaultCategoryDataset<?, ?> createCategoryDataset(BarChart barChart) {
+	private DefaultCategoryDataset<?, ?> createCategoryDataset() {
 		
 		DefaultCategoryDataset<String, String> catData = new DefaultCategoryDataset<>();
 		// --- Fill with test data ? ----------------------
@@ -302,7 +377,7 @@ public class ChartProcessor {
 	 * @param pieChart the pie chart
 	 * @return the pie dataset
 	 */
-	private PieDataset<?> createPieDataset(PieChart pieChart) {
+	private PieDataset<String> createPieDataset() {
 		
 		DefaultPieDataset<String> pieData = new DefaultPieDataset<>();
 		if (this.fillWithTestData==true) {
@@ -352,34 +427,14 @@ public class ChartProcessor {
 	}
 	
 	
-	/**
-	 * Creates the scatter dataset.
-	 * @return the XY series collection
-	 */
-	private XYSeriesCollection<?> createScatterDataset(ScatterPlot scatterPlot) {
-
-		XYSeriesCollection<String> xyData = new XYSeriesCollection<>();
-		// --- Fill with test data ? ----------------------
-		if (this.fillWithTestData==true) {
-			XYSeries<String> vw = new XYSeries<>("VW");     // x = PS, y = Preis (Tsd. €)
-			vw.add(110, 28);
-			vw.add(150, 35);
-			vw.add(190, 44);
-			XYSeries<String> bmw = new XYSeries<>("BMW");
-			bmw.add(140, 39);
-			bmw.add(184, 48);
-			bmw.add(250, 62);
-			xyData.addSeries(vw);
-			xyData.addSeries(bmw);
-		}
-		return xyData;
-	}
-
+	// ------------------------------------------------------------------------
+	// --- From here XY chart handling ----------------------------------------
+	// ------------------------------------------------------------------------	
 	/**
 	 * Creates the XY line dataset.
 	 * @return the XY series collection
 	 */
-	private XYSeriesCollection<?> createXYLineDataset(LineChart xyLineChart) {
+	private XYSeriesCollection<String> createXYLineDataset() {
 
 		XYSeriesCollection<String> xyData = new XYSeriesCollection<>();
 		// --- Fill with test data ? ----------------------
@@ -395,12 +450,140 @@ public class ChartProcessor {
 		}
 		return xyData;
 	}
+	/**
+	 * Adds all time series from the TimeSereiesChart to the to the .
+	 *
+	 * @param dataController the data controller
+	 * @param xyCollection the xy collection
+	 * @param chart the chart
+	 */
+	private void addAllXYSeries(DataController dataController, XYSeriesCollection<String> xyCollection,  AbstractChart chart) {
+		
+		if (dataController==null || xyCollection==null || chart==null) return;
+		
+		for (DataSeries series : chart.getDataSeries()) {
+			DataSeriesWithReference dsWRef = (DataSeriesWithReference) series;
+			this.updateXYSeries(dataController, xyCollection, chart, dsWRef, DataController.DC_CHART_DATA_SERIES_ADDED);
+		}
+	}
+	
+	/**
+	 * Updates time series.
+	 *
+	 * @param dataController the data controller
+	 * @param xyCollection the xy collection
+	 * @param chart the chart
+	 * @param dsWRef the ds W ref
+	 * @param action the action
+	 */
+	private void updateXYSeries(DataController dataController, XYSeriesCollection<String> xyCollection, AbstractChart chart, DataSeriesWithReference dsWRef, String action) {
 
+		// --- Get the column names from the reference --------------
+		List<String> columnNameList = ReferenceAnalyzer.ofDataSeries(dsWRef).getColumnReferences();
+		String xColumnName = columnNameList.size()>=1 ? columnNameList.get(0) : null;
+		String yColumnName = columnNameList.size()>=2 ? columnNameList.get(1) : null;
+		
+		// --- Try getting the current TimeSeries -------------------
+		XYSeries<String> xySeries = null;
+		int seriesIndex = xyCollection.getSeriesIndex(dsWRef.getLabel());
+		if (seriesIndex!=-1) {
+			xySeries = xyCollection.getSeries(seriesIndex);
+		} else {
+			// --- Get index from chart data model ------------------
+			seriesIndex = chart.getDataSeries().indexOf(dsWRef);
+			if (seriesIndex!=-1 && seriesIndex <= (xyCollection.getSeriesCount()-1)) {
+				xySeries = xyCollection.getSeries(seriesIndex);
+			}
+		}
+
+		switch (action) {
+		case DataController.DC_CHART_DATA_SERIES_REMOVED:
+			if (seriesIndex!=-1) {
+				xyCollection.removeSeries(seriesIndex);
+			}
+			break;
+
+		case DataController.DC_CHART_DATA_SERIES_EDITED:
+			if (xySeries!=null) {
+				Table data = dataController.getData(dsWRef.getReference());
+				if (data==null) break;
+				
+				if (xySeries.getKey().equals(dsWRef.getLabel())==true) {
+					xySeries.clear();
+					this.fillXYSeries(xySeries, data, xColumnName, yColumnName);
+				} else {
+					// --- Label changed: replace series at the same position --
+					XYSeries<String> newSeries = new XYSeries<>(dsWRef.getLabel());
+					this.fillXYSeries(newSeries, data, xColumnName, yColumnName);
+					this.replaceXYSeries(xyCollection, xySeries, newSeries);
+				}
+				break;
+			}
+
+		case DataController.DC_CHART_DATA_SERIES_ADDED:
+			Table data = dataController.getData(dsWRef.getReference());
+			if (data==null) break;
+			XYSeries<String> newSeries = new XYSeries<>(dsWRef.getLabel());
+			this.fillXYSeries(newSeries, data, xColumnName, yColumnName);
+			xyCollection.addSeries(newSeries);
+			break;
+		}
+	}
+	/**
+	 * Fills the specified XYSeries with the data of the table.
+	 * 
+	 * @param xySeries the time series to fill
+	 * @param data the Tablesaw table
+	 */
+	private void fillXYSeries(XYSeries<String> xySeries, Table data, String xColumnName, String yColumnName) {
+
+		try {
+			
+			NumericColumn<?> xColumn = (NumericColumn<?>) data.column(xColumnName);
+			NumericColumn<?> yColumn = (NumericColumn<?>) data.column(yColumnName);
+			
+			xySeries.setNotify(false);
+			for (int row = 0; row < data.rowCount(); row++) {
+				if (xColumn.isMissing(row) || yColumn.isMissing(row)) continue;
+				xySeries.addOrUpdate(xColumn.getDouble(row), yColumn.getDouble(row));
+			}
+			
+		} catch (Exception ex) {
+			ex.printStackTrace();
+		} finally {
+			xySeries.setNotify(true);
+		}
+	}
+	/**
+	 * Replaces a series in the collection while keeping its position (and therefore its color).
+	 * @param xyCollection the time series collection
+	 * @param oldSeries the series to replace
+	 * @param newSeries the new series
+	 */
+	private void replaceXYSeries(XYSeriesCollection<String> xyCollection, XYSeries<String> oldSeries, XYSeries<String> newSeries) {
+
+		List<XYSeries<String>> seriesList = new ArrayList<>(xyCollection.getSeries());
+		int index = seriesList.indexOf(oldSeries);
+		if (index==-1) {
+			xyCollection.addSeries(newSeries);
+			return;
+		}
+		seriesList.set(index, newSeries);
+
+		xyCollection.setNotify(false);   // only one chart update at the end
+		xyCollection.removeAllSeries();
+		seriesList.forEach(xyCollection::addSeries);
+		xyCollection.setNotify(true);
+	}
+	
+	// ------------------------------------------------------------------------
+	// --- From here, Time Series chart handling ------------------------------
+	// ------------------------------------------------------------------------	
 	/**
 	 * Creates the time series dataset.
 	 * @return the time series collection
 	 */
-	private TimeSeriesCollection<?> createTimeSeriesDataset(TimeSeriesChart timeSeriesChart) {
+	private TimeSeriesCollection<String> createTimeSeriesDataset() {
 
 		TimeSeriesCollection<String> tsData = new TimeSeriesCollection<>();
 		// --- Fill with test data ? ----------------------
@@ -418,6 +601,149 @@ public class ChartProcessor {
 		}
 		return tsData;
 	}
+	/**
+	 * Adds all time series from the TimeSereiesChart to the to the .
+	 *
+	 * @param dataController the data controller
+	 * @param tsCollection the ts collection
+	 * @param tsChart the TimeSeriesChart to work on
+	 */
+	private void addAllTimeSeries(DataController dataController, TimeSeriesCollection<String> tsCollection, TimeSeriesChart tsChart) {
+		
+		if (dataController==null || tsCollection==null || tsChart==null) return;
+		
+		for (DataSeries series : tsChart.getDataSeries()) {
+			DataSeriesWithReference dsWRef = (DataSeriesWithReference) series;
+			this.updateTimeSeries(dataController, tsCollection, tsChart, dsWRef, DataController.DC_CHART_DATA_SERIES_ADDED);
+		}
+	}
+	/**
+	 * Updates time series.
+	 *
+	 * @param dataController the data controller
+	 * @param tsCollection the ts collection
+	 * @param chart the ts chart
+	 * @param dsReference the ds reference
+	 * @param action the action
+	 */
+	private void updateTimeSeries(DataController dataController, TimeSeriesCollection<String> tsCollection, AbstractChart chart, DataSeriesWithReference dsWRef, String action) {
+
+		// --- Try getting the current TimeSeries -------------------
+		TimeSeries<String> tSeries = null;
+		int seriesIndex = tsCollection.getSeriesIndex(dsWRef.getLabel());
+		if (seriesIndex!=-1) {
+			tSeries = tsCollection.getSeries(seriesIndex);
+		} else {
+			// --- Get index from chart data model ------------------
+			seriesIndex = chart.getDataSeries().indexOf(dsWRef);
+			if (seriesIndex!=-1 && seriesIndex <= (tsCollection.getSeriesCount()-1)) {
+				tSeries = tsCollection.getSeries(seriesIndex);
+			}
+		}
+
+		switch (action) {
+		case DataController.DC_CHART_DATA_SERIES_REMOVED:
+			if (seriesIndex!=-1) {
+				tsCollection.removeSeries(seriesIndex);
+			}
+			break;
+
+		case DataController.DC_CHART_DATA_SERIES_EDITED:
+			if (tSeries!=null) {
+				Table data = dataController.getData(dsWRef.getReference());
+				if (data==null) break;
+				
+				if (tSeries.getKey().equals(dsWRef.getLabel())==true) {
+					tSeries.clear();
+					this.fillTimeSeries(tSeries, data);
+				} else {
+					// --- Label changed: replace series at the same position --
+					TimeSeries<String> newSeries = new TimeSeries<>(dsWRef.getLabel());
+					this.fillTimeSeries(newSeries, data);
+					this.replaceTimeSeries(tsCollection, tSeries, newSeries);
+				}
+				break;
+			}
+
+		case DataController.DC_CHART_DATA_SERIES_ADDED:
+			Table data = dataController.getData(dsWRef.getReference());
+			if (data==null) break;
+			TimeSeries<String> newSeries = new TimeSeries<>(dsWRef.getLabel());
+			this.fillTimeSeries(newSeries, data);
+			tsCollection.addSeries(newSeries);
+			break;
+		}
+	}
+	/**
+	 * Fills the specified TimeSeries with the data of the table.
+	 * 
+	 * @param tSeries the time series to fill
+	 * @param data the Tablesaw table
+	 */
+	private void fillTimeSeries(TimeSeries<String> tSeries, Table data) {
+
+		try {
+			Column<?> timeColumn = data.column(0);
+			NumericColumn<?> valueColumn = (NumericColumn<?>) data.column(1);
+			
+			tSeries.setNotify(false);
+			for (int row = 0; row < data.rowCount(); row++) {
+				if (timeColumn.isMissing(row) || valueColumn.isMissing(row)) continue;
+				tSeries.addOrUpdate(this.getTimePeriod(timeColumn, row), valueColumn.getDouble(row));
+			}
+			
+		} catch (Exception ex) {
+			ex.printStackTrace();
+		} finally {
+			tSeries.setNotify(true);
+		}
+	}
+	/**
+	 * Returns the JFreeChart time period for the specified row of a Tablesaw time column.
+	 * @param timeColumn the time column (DateColumn, DateTimeColumn or InstantColumn)
+	 * @param row the row index
+	 * @return the regular time period
+	 */
+	private RegularTimePeriod getTimePeriod(Column<?> timeColumn, int row) {
+
+		if (timeColumn instanceof DateColumn dateColumn) {
+			// --- LocalDate -> Day ---------------------------
+			LocalDate date = dateColumn.get(row);
+			return new Day(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
+
+		} else if (timeColumn instanceof DateTimeColumn dateTimeColumn) {
+			// --- LocalDateTime -> Millisecond ---------------
+			LocalDateTime ldt = dateTimeColumn.get(row);
+			return new Millisecond(Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant()));
+
+		} else if (timeColumn instanceof InstantColumn instantColumn) {
+			// --- Instant -> Millisecond ---------------------
+			return new Millisecond(Date.from(instantColumn.get(row)));
+		}
+		throw new IllegalArgumentException("Column '" + timeColumn.name() + "' of type " + timeColumn.type() + " can not be used as time axis!");
+	}
+	/**
+	 * Replaces a series in the collection while keeping its position (and therefore its color).
+	 * @param tsCollection the time series collection
+	 * @param oldSeries the series to replace
+	 * @param newSeries the new series
+	 */
+	private void replaceTimeSeries(TimeSeriesCollection<String> tsCollection, TimeSeries<String> oldSeries, TimeSeries<String> newSeries) {
+
+		List<TimeSeries<String>> seriesList = new ArrayList<>(tsCollection.getSeries());
+		int index = seriesList.indexOf(oldSeries);
+		if (index==-1) {
+			tsCollection.addSeries(newSeries);
+			return;
+		}
+		seriesList.set(index, newSeries);
+
+		tsCollection.setNotify(false);   // only one chart update at the end
+		tsCollection.removeAllSeries();
+		seriesList.forEach(tsCollection::addSeries);
+		tsCollection.setNotify(true);
+	}
+	
 	
 	/**
 	 * Configure XY plot (scatter, time series and XY line chart).
@@ -426,7 +752,7 @@ public class ChartProcessor {
 	private void configureXYPlot(JFreeChart chart) {
 
 		XYPlot<?> xyPlot = (XYPlot<?>) chart.getPlot();
-
+		
 		xyPlot.setBackgroundPaint(AwbThemeColor.Chart_Background.getColor());
 		xyPlot.setDomainGridlinePaint(AwbThemeColor.Chart_GridLine.getColor());
 		xyPlot.setRangeGridlinePaint(AwbThemeColor.Chart_GridLine.getColor());
@@ -463,6 +789,7 @@ public class ChartProcessor {
 			chart.getLegend().setItemPaint(AwbThemeColor.Chart_Text.getColor());
 		}
 	}
+	
 	
 	
 	/**
