@@ -2,17 +2,24 @@ package de.enflexit.df.core.ui;
 
 import java.awt.AWTEvent;
 import java.awt.EventQueue;
+import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTree;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
 import javax.swing.event.TreeSelectionEvent;
@@ -335,6 +342,19 @@ public class JTreeData extends JTree {
 					if (treePath==null) return null;
 					DefaultMutableTreeNode treeNode = (DefaultMutableTreeNode) treePath.getLastPathComponent(); 
 					return treeNode.isLeaf() ? treeNode :  null;
+				}
+				
+				@Override
+				public Image getDragImage(DefaultMutableTreeNode treeNode) {
+					DTNO_Base dtno = (DTNO_Base) treeNode.getUserObject();
+					Icon icon = dtno!=null ? dtno.getImageIcon() : UIManager.getIcon("Tree.leafIcon");
+					JLabel label = new JLabel(treeNode.toString(), icon, SwingConstants.LEFT);
+					label.setSize(label.getPreferredSize());
+					BufferedImage img = new BufferedImage(label.getWidth(), label.getHeight(), BufferedImage.TYPE_INT_ARGB);
+					Graphics2D g = img.createGraphics();
+					label.paint(g);
+					g.dispose();
+					return img;
 				}
 				
 				@Override
