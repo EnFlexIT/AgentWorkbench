@@ -83,7 +83,8 @@ public class DataFrameExpressionParser {
 
 		// --- Request table from tree ------------------------------
 		Table workTable = this.dataController.getDataTreeModel().getDataTableByExpression(tableExpression);
-
+		if (workTable==null) return;
+		
 		// --- Prepare return statements ----------------------------
 		if (columnExpression==null) {
 			this.table = workTable;
@@ -140,6 +141,8 @@ public class DataFrameExpressionParser {
 	 */
 	private Table selectTableColumnsByName(Table table, List<String> colNameList) {
 	    
+		if (table==null) return null;
+		
 		String[] resolved = colNameList.stream()
 				.map(name -> table.columnNames().stream()
 					.filter(col -> col.equalsIgnoreCase(name))

@@ -114,7 +114,7 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 	public void expand(DefaultMutableTreeNode node, int childLevels) {
         this.expandAll();
         if (childLevels == 0) return;
-        if (childLevels != -1) childLevels--;
+        if (childLevels!= -1) childLevels--;
         for (int x = 0; x < this.getDataTreeModel().getChildCount(node); x++) {
         	DefaultMutableTreeNode child = (DefaultMutableTreeNode) this.getDataTreeModel().getChild(node, x);
             this.expand(child, childLevels);
@@ -186,11 +186,13 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 				
 				Object[] children = tme.getChildren();
 				if (children == null || children.length == 0) return;
-
+				
 				final DefaultMutableTreeNode newNode = (DefaultMutableTreeNode) children[0];
 				SwingUtilities.invokeLater(() -> {
 					if (newNode.getRoot() != JTreeData.this.getModel().getRoot()) return;
-					JTreeData.this.setSelectionPath(new TreePath(newNode.getPath()));
+					JTreeData.this.expand(newNode, 2);
+					// --- Removed, since it slow down DataWorkbook opening ---
+					//JTreeData.this.setSelectionPath(new TreePath(newNode.getPath()));
 				});
 			}
 

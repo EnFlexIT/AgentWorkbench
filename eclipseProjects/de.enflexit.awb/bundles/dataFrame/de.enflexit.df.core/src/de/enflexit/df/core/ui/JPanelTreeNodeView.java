@@ -738,7 +738,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 	private ColumnDescription getColumnDescription(String columnName) {
 		AbstractDataSourceDTNO<?> dsDTNO = this.getDataController().getSelectionModel().getSelectedDataTreeNodeDataSource();
         for (ColumnDescription colDesc : dsDTNO.getColumnDescriptionList()) {
-        	if(colDesc.getColumnName().equals(columnName)){
+        	if (colDesc.getColumnName().equals(columnName)){
         		return colDesc;
         	}
         }
@@ -1079,6 +1079,12 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			}
 			break;
 			
+		case DataController.DC_OPENED_DATA_WORKBOOK:
+		case DataController.DC_CLOSED_DATA_WORKBOOK:
+			this.updatePropertiesConfigurationPanel(treeNode, dtnoDS);
+			this.setDetailView(treeNode, dtnoDS);
+			break;
+			
 		case DataController.DC_CHART_ADDED:
 		case DataController.DC_CHART_MOVED:
 		case DataController.DC_CHART_REMOVED:
@@ -1195,10 +1201,10 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			
 		}
 
-		// --- Enable / Disable toolbar components ------------------
-		this.setJToolDatasetNavigationEnabled();
 		// --- Find services that provide further detail views ------ 
 		this.updateDetailViewTabComponents(treeNode, uiDetail);
+		// --- Enable / Disable toolbar components ------------------
+		this.setJToolDatasetNavigationEnabled();
 		
 	}
 	
