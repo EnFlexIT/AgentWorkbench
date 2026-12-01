@@ -59,7 +59,7 @@ public class JPanelTableDictionary extends JPanel {
 	private static final int COLUMN_INDEX_COLUMN_DESCRIPTION = 3;
 	
 	private static final String ICON_WIZARD_LIGHT_MODE = "MB_Wizard_black.png";
-	private static final String ICON_WIZARD_DARK_MODE = "MB_wizard_grey.png";
+	private static final String ICON_WIZARD_DARK_MODE = "MB_Wizard_grey.png";
 	
 	private TableDictionary tableDictionary;
 	
@@ -142,9 +142,9 @@ public class JPanelTableDictionary extends JPanel {
 	private void initialize() {
 		
 		GridBagLayout gridBagLayout = new GridBagLayout();
-		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0, 0};
+		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0};
 		gridBagLayout.rowHeights = new int[]{0, 300, 0, 0};
-		gridBagLayout.columnWeights = new double[]{1.0, 1.0, 0.0, 0.0, Double.MIN_VALUE};
+		gridBagLayout.columnWeights = new double[]{1.0, 2.0, 0.0, Double.MIN_VALUE};
 		gridBagLayout.rowWeights = new double[]{0.0, 1.0, 0.0, Double.MIN_VALUE};
 		this.setLayout(gridBagLayout);
 		
@@ -155,14 +155,14 @@ public class JPanelTableDictionary extends JPanel {
 		gbc_jLLabelHeaderTable.gridy = 0;
 		this.add(this.getJLLabelHeaderTable(), gbc_jLLabelHeaderTable);
 		GridBagConstraints gbc_jLabelHeaderColumn = new GridBagConstraints();
-		gbc_jLabelHeaderColumn.insets = new Insets(0, 10, 5, 5);
+		gbc_jLabelHeaderColumn.insets = new Insets(0, 5, 5, 5);
 		gbc_jLabelHeaderColumn.anchor = GridBagConstraints.WEST;
 		gbc_jLabelHeaderColumn.gridx = 1;
 		gbc_jLabelHeaderColumn.gridy = 0;
 		this.add(this.getJLabelHeaderColumn(), gbc_jLabelHeaderColumn);
 		GridBagConstraints gbc_jButtonWizzard = new GridBagConstraints();
 		gbc_jButtonWizzard.insets = new Insets(0, 0, 5, 0);
-		gbc_jButtonWizzard.gridx = 3;
+		gbc_jButtonWizzard.gridx = 2;
 		gbc_jButtonWizzard.gridy = 0;
 		add(getJButtonWizzard(), gbc_jButtonWizzard);
 		GridBagConstraints gbc_jScrollPaneTables = new GridBagConstraints();
@@ -173,14 +173,14 @@ public class JPanelTableDictionary extends JPanel {
 		gbc_jScrollPaneTables.gridy = 1;
 		this.add(this.getJScrollPaneTables(), gbc_jScrollPaneTables);
 		GridBagConstraints gbc_jScrollPaneColumns = new GridBagConstraints();
-		gbc_jScrollPaneColumns.gridwidth = 3;
-		gbc_jScrollPaneColumns.insets = new Insets(5, 10, 5, 0);
+		gbc_jScrollPaneColumns.gridwidth = 2;
+		gbc_jScrollPaneColumns.insets = new Insets(5, 5, 5, 0);
 		gbc_jScrollPaneColumns.fill = GridBagConstraints.BOTH;
 		gbc_jScrollPaneColumns.gridx = 1;
 		gbc_jScrollPaneColumns.gridy = 1;
 		this.add(this.getJScrollPaneColumns(), gbc_jScrollPaneColumns);
 		GridBagConstraints gbc_jPanelBottom = new GridBagConstraints();
-		gbc_jPanelBottom.gridwidth = 3;
+		gbc_jPanelBottom.gridwidth = 2;
 		gbc_jPanelBottom.fill = GridBagConstraints.BOTH;
 		gbc_jPanelBottom.gridx = 1;
 		gbc_jPanelBottom.gridy = 2;
@@ -399,7 +399,7 @@ public class JPanelTableDictionary extends JPanel {
 			gbl_jPanelBottom.rowWeights = new double[]{0.0, Double.MIN_VALUE};
 			jPanelBottom.setLayout(gbl_jPanelBottom);
 			GridBagConstraints gbc_jCheckBoxSelectAll = new GridBagConstraints();
-			gbc_jCheckBoxSelectAll.insets = new Insets(5, 10, 0, 0);
+			gbc_jCheckBoxSelectAll.insets = new Insets(5, 5, 0, 0);
 			gbc_jCheckBoxSelectAll.gridx = 0;
 			gbc_jCheckBoxSelectAll.gridy = 0;
 			jPanelBottom.add(getJCheckBoxSelectAll(), gbc_jCheckBoxSelectAll);
