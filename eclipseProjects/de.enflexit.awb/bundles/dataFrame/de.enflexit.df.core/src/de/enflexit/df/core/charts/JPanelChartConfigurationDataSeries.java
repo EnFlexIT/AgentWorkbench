@@ -347,7 +347,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		if (jToggleButtonSmartInsert == null) {
 			jToggleButtonSmartInsert = new JToggleButton();
 			jToggleButtonSmartInsert.setToolTipText("Smart Selection");
-			jToggleButtonSmartInsert.setIcon(BundleHelper.getImageIcon("MBmagicWand.png"));
+			jToggleButtonSmartInsert.setIcon(BundleHelper.getThemedIcon("MB_Wizard_black.png", "MB_Wizard_grey.png"));
 			jToggleButtonSmartInsert.setPreferredSize(new Dimension(26, 26));
 			jToggleButtonSmartInsert.addActionListener(this);
 		}
