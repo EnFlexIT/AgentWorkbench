@@ -43,6 +43,7 @@ public class TableHelper {
 	 * @return the temporal column, null if none found
 	 */
 	public static TableColumn getTemporalColumn(List<TableColumn> columnsList) {
+		if (columnsList==null) return null;
 		for (TableColumn tc : columnsList) {
 			if (isTemporalColumn(tc)) {
 				return tc;
