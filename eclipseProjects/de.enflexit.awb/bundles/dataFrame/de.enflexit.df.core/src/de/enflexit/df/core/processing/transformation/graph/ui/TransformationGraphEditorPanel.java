@@ -18,11 +18,15 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import javax.swing.JToolBar;
 import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler.TransferSupport;
+import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 
 import de.enflexit.common.swing.AwbThemeColor;
 import de.enflexit.common.swing.OwnerDetection;
+import de.enflexit.common.swing.typedDragAndDrop.TypedDropConsumer;
+import de.enflexit.common.swing.typedDragAndDrop.TypedTransferHandler;
 import de.enflexit.df.core.BundleHelper;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.model.DataController;
@@ -41,6 +45,7 @@ import edu.uci.ics.jung.graph.ObservableGraph;
 import edu.uci.ics.jung.graph.event.GraphEvent;
 import edu.uci.ics.jung.graph.event.GraphEventListener;
 import edu.uci.ics.jung.visualization.GraphZoomScrollPane;
+import edu.uci.ics.jung.visualization.Layer;
 import edu.uci.ics.jung.visualization.VisualizationViewer;
 import edu.uci.ics.jung.visualization.control.CrossoverScalingControl;
 import edu.uci.ics.jung.visualization.control.PluggableGraphMouse;
@@ -111,6 +116,8 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	
 	private Graph<DataTableNode, DataTransformationEdge> transformationGraph;
 	
+	private TypedDropConsumer<DefaultMutableTreeNode> dropConsumer;
+	
 	private boolean graphChanged;
 	
 	/**
@@ -129,6 +136,8 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 		this.setLayout(new BorderLayout(0, 0));
 		this.add(this.getJToolBarMain(), BorderLayout.NORTH);
 		this.add(getJSplitPaneMainView(), BorderLayout.CENTER);
+		
+		this.setTransferHandler(TypedTransferHandler.target(DefaultMutableTreeNode.class, this.getDropConsumer()));
 		
 		// --- Hide the right component initially ---------
 		SwingUtilities.invokeLater(new Runnable() {
@@ -862,6 +871,52 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	public void handleGraphEvent(GraphEvent<DataTableNode, DataTransformationEdge> arg0) {
 		this.getVisualizationViewer().repaint();
 		this.updateButtonsState();
+	}
+	
+	/**
+	 * Gets the drop consumer.
+	 * @return the drop consumer
+	 */
+	private TypedDropConsumer<DefaultMutableTreeNode> getDropConsumer() {
+		if (dropConsumer==null) {
+			dropConsumer = new TypedDropConsumer<DefaultMutableTreeNode>() {
+				
+				/* (non-Javadoc)
+				 * @see de.enflexit.common.swing.typedDragAndDrop.TypedDropConsumer#accepts(java.lang.Object, javax.swing.TransferHandler.TransferSupport)
+				 */
+				@Override
+				public boolean accepts(DefaultMutableTreeNode data, TransferSupport support) {
+					// --- Only accept data source DTNOs ----------------------
+					if (data.getUserObject() instanceof AbstractDataSourceDTNO<?> dsDtno) {
+						
+						// --- Check if the DTNO actually contains a table ----
+						Table table = dsDtno.getTable();
+						if (table!=null) {
+							// --- Check if there is already a node for this table
+							return TransformationGraphEditorPanel.this.findCorrespondingTableNode(table)==null;
+						}
+					}
+					return false;
+				}
+				
+				/* (non-Javadoc)
+				 * @see de.enflexit.common.swing.typedDragAndDrop.TypedDropConsumer#consume(java.lang.Object, javax.swing.TransferHandler.TransferSupport)
+				 */
+				@Override
+				public void consume(DefaultMutableTreeNode data, TransferSupport support) {
+					if (data.getUserObject() instanceof AbstractDataSourceDTNO<?> dsDtno) {
+						// --- Determine target position ------------
+						Point dropPoint = support.getDropLocation().getDropPoint();
+						Point viewPoint = SwingUtilities.convertPoint(support.getComponent(), dropPoint, TransformationGraphEditorPanel.this.getVisualizationViewer());
+						Point2D layoutPoint = TransformationGraphEditorPanel.this.getVisualizationViewer().getRenderContext().getMultiLayerTransformer().inverseTransform(Layer.LAYOUT, viewPoint);
+						// --- Add node -----------------------------
+						TransformationGraphEditorPanel.this.addDataSourceGraphNode(dsDtno, layoutPoint);
+					}
+				}
+				
+			};
+		}
+		return dropConsumer;
 	}
 
 }
