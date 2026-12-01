@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
 import de.enflexit.df.core.model.TablesawTableModel;
-import de.enflexit.df.core.processing.ui.JTableHelper;
+import de.enflexit.df.core.ui.JTableHelper;
 
 import javax.swing.JScrollPane;
 import javax.swing.JTable;

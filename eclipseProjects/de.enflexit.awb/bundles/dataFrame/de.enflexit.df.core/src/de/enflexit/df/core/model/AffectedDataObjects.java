@@ -1,6 +1,7 @@
 package de.enflexit.df.core.model;
 
 import de.enflexit.charts.model.AbstractChart;
+import de.enflexit.charts.model.DataSeries;
 import de.enflexit.df.core.dataSources.DefaultDataSource;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.model.treeNode.DTNO_Base;
@@ -78,6 +79,14 @@ public class AffectedDataObjects {
 	public AbstractChart getChart() {
 		return this.getInstance(AbstractChart.class);
 	}
+	/**
+	 * Returns the affected data series, if available.
+	 * @return the data series
+	 */
+	public DataSeries getDataSeries() {
+		return this.getInstance(DataSeries.class);
+	}
+	
 	
 	/**
 	 * Returns the first DTNO_Base, if available.
@@ -113,5 +122,16 @@ public class AffectedDataObjects {
 	public static AffectedDataObjects create(Object... args) {
 		return new AffectedDataObjects(args);
 	}
-	
+	/**
+	 * Returns the affected data objects.
+	 *
+	 * @param object the object
+	 * @return the affected data objects
+	 */
+	public static AffectedDataObjects getAffectedDataObjects(Object object) {
+		if (object instanceof AffectedDataObjects ado) {
+			return ado;
+		}
+		return null;
+	}
 }

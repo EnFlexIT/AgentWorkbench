@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import de.enflexit.charts.model.DataSeries;
+import de.enflexit.charts.model.DataSeriesWithReference;
+
 /**
- * The Class DataSeriesReference.
+ * The Class ReferenceAnalyzer.
  *
  * @author Christian Derksen - SOFTEC - ICB - University of Duisburg-Essen
  */
-public class DataSeriesReference {
+public class ReferenceAnalyzer {
 
 	private String reference;
 	private String tableReference;
@@ -19,11 +22,10 @@ public class DataSeriesReference {
 	 * Instantiates a new data series reference.
 	 * @param reference the data series string reference
 	 */
-	public DataSeriesReference(String reference) {
+	public ReferenceAnalyzer(String reference) {
 		this.setReference(reference);
 		this.analyze();
 	}
-	
 	/**
 	 * Analyze.
 	 */
@@ -64,4 +66,19 @@ public class DataSeriesReference {
 		}
 		return columnReferences;
 	}
+	
+	
+	/**
+	 * Of data series.
+	 *
+	 * @param dataSeries the data series
+	 * @return the reference analyzer
+	 */
+	public static ReferenceAnalyzer ofDataSeries(DataSeries dataSeries) {
+		if (dataSeries instanceof DataSeriesWithReference dsWRef) {
+			return new ReferenceAnalyzer(dsWRef.getReference());
+		}
+		return null;
+	}
+	
 }

@@ -1,4 +1,4 @@
-package de.enflexit.df.core.processing.ui;
+package de.enflexit.df.core.ui;
 
 import java.awt.Component;
 
@@ -13,20 +13,18 @@ import javax.swing.table.TableColumn;
 public class JTableHelper {
 	
 	/**
-	 * Auto resize table columns according to their content..
+	 * Auto resizes table columns according to their content..
 	 * @param table the table
 	 */
 	public static void autoResizeColumns(JTable table) {
+		
 		for (int column = 0; column < table.getColumnCount(); column++) {
 			TableColumn tableColumn = table.getColumnModel().getColumn(column);
-
 			int columnWidth = 0;
 
 			// --- Table header -----------------
 			TableCellRenderer headerRenderer = table.getTableHeader().getDefaultRenderer();
-
 			Component header = headerRenderer.getTableCellRendererComponent(table, tableColumn.getHeaderValue(), false,	false, -1, column);
-
 			columnWidth = header.getPreferredSize().width;
 
 			// --- Table contents ---------------

@@ -32,7 +32,7 @@ import de.enflexit.df.core.processing.transformation.filter.ui.TableSawRowFilter
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.processing.transformation.ui.AbstractTransformationParameterConfigurationPanel;
 import de.enflexit.df.core.processing.transformation.ui.DataTransformationConfigurationPanel;
-import de.enflexit.df.core.processing.ui.JTableHelper;
+import de.enflexit.df.core.ui.JTableHelper;
 import tech.tablesaw.api.BooleanColumn;
 import tech.tablesaw.api.DoubleColumn;
 import tech.tablesaw.api.FloatColumn;

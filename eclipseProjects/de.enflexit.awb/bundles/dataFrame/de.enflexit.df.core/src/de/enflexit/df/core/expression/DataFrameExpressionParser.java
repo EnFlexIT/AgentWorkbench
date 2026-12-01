@@ -1,11 +1,14 @@
 package de.enflexit.df.core.expression;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import de.enflexit.common.NumberHelper;
 import de.enflexit.df.core.model.DataController;
 import tech.tablesaw.api.Table;
+import tech.tablesaw.columns.Column;
 
 /**
  * The Class DataFrameExpressionParser.
@@ -138,14 +141,33 @@ public class DataFrameExpressionParser {
 	private Table selectTableColumnsByName(Table table, List<String> colNameList) {
 	    
 		String[] resolved = colNameList.stream()
-	        .map(name -> table.columnNames().stream()
-	            .filter(col -> col.equalsIgnoreCase(name))
-	            .findFirst()
-	            .orElseThrow(() -> new IllegalArgumentException("Column '" + name + "' not found. Available Columns are: " + table.columnNames()
-	            )))
-	        .toArray(String[]::new);
+				.map(name -> table.columnNames().stream()
+					.filter(col -> col.equalsIgnoreCase(name))
+					.findFirst()
+					.orElseThrow(() -> new IllegalArgumentException("Column '" + name + "' not found. Available Columns are: " + table.columnNames())))
+				.distinct()
+				.toArray(String[]::new);
 
-	    return table.selectColumns(resolved);
+		// --- Check column sizes -------------------------------
+		List<Column<?>> columns = Arrays.stream(resolved).map(table::column).collect(Collectors.toList());
+		int maxSize = columns.stream().mapToInt(Column::size).max().orElse(0);
+		boolean sameSize = columns.stream().allMatch(col -> col.size()==maxSize);
+		if (sameSize==true) {
+			return table.selectColumns(resolved);
+		}
+
+		// --- Different sizes: work on padded copies -----------
+		System.err.println("[" + this.getClass().getSimpleName() + "] Columns of table '" + table.name() + "' have different sizes: " + columns.stream().map(col -> col.name() + "=" + col.size()).collect(Collectors.joining(", ")));
+
+		Table result = Table.create(table.name());
+		for (Column<?> col : columns) {
+			Column<?> copy = col.copy();
+			while (copy.size() < maxSize) {
+				copy.appendMissing();
+			}
+			result.addColumns(copy);
+		}
+	    return result;
 	}
 	
 	
