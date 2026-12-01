@@ -94,7 +94,7 @@ public class DescriptorServiceColumnDescriptionRenderer implements ColumnDescrip
 		
 		if (columnDescription==null) return null;
 		
-		String descriptionString = columnDescription.getColumnName() + "(" + columnDescription.getColumnType() + ")";
+		String descriptionString = columnDescription.getColumnName() + " (" + columnDescription.getColumnType() + ")";
 		if (columnDescription.getDescription()!=null && columnDescription.getDescription().isBlank()==false) {
 			descriptionString += " " + columnDescription.getDescription();
 		}
