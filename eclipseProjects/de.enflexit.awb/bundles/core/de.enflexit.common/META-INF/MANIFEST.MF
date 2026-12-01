@@ -54,6 +54,7 @@ Export-Package: de.enflexit.common,
  de.enflexit.common.swing.fileSelection,
  de.enflexit.common.swing.imageFileSelection,
  de.enflexit.common.swing.markdown,
+ de.enflexit.common.swing.typedDragAndDrop,
  de.enflexit.common.transfer
 Import-Package: de.enflexit.language,
  de.enflexit.logging,

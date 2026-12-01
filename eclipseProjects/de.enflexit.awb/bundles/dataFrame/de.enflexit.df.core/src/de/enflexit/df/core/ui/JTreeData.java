@@ -1,5 +1,7 @@
 package de.enflexit.df.core.ui;
 
+import java.awt.AWTEvent;
+import java.awt.EventQueue;
 import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -7,6 +9,7 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import javax.swing.JComponent;
 import javax.swing.JPopupMenu;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
@@ -20,6 +23,8 @@ import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 
 import de.enflexit.common.swing.OwnerDetection;
+import de.enflexit.common.swing.typedDragAndDrop.TypedDragProvider;
+import de.enflexit.common.swing.typedDragAndDrop.TypedTransferHandler;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.model.DataTreeModel;
@@ -32,7 +37,7 @@ import de.enflexit.df.core.workbook.DataWorkbook;
  * 
  * @author Christian Derksen - SOFTEC - ICB - University of Duisburg-Essen
  */
-public class JTreeData extends JTree implements TreeSelectionListener {
+public class JTreeData extends JTree {
 
 	private static final long serialVersionUID = 4514690381659493450L;
 
@@ -40,6 +45,8 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 	
 	private JPopupMenu jPopupMenuDataTree;
 	
+	private TypedDragProvider<DefaultMutableTreeNode> dragProvider;
+	private SelectionActionGuard selectActionGuard;
 	
 	/**
 	 * Instantiates a new j tree data.
@@ -55,9 +62,13 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 		this.getDataTreeModel().addTreeModelListener(this.getTreeModelListener());
 		
 		this.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
-		this.addTreeSelectionListener(this);
 		this.addKeyListener(this.getKeyListener());
 		this.addMouseListener(this.getMouseAdapter());
+		this.addMouseListener(this.getSelectActionGuard());
+		this.addTreeSelectionListener(this.getSelectActionGuard());
+		
+		this.setDragEnabled(true);
+		this.setTransferHandler(TypedTransferHandler.source(DefaultMutableTreeNode.class, this.getDragProvider()));
 		
 		this.setCellRenderer(new DataTreeCellRenderer());
 	}
@@ -120,18 +131,6 @@ public class JTreeData extends JTree implements TreeSelectionListener {
             this.expand(child, childLevels);
         }
     }
-	
-	
-	
-	/* (non-Javadoc)
-	 * @see javax.swing.event.TreeSelectionListener#valueChanged(javax.swing.event.TreeSelectionEvent)
-	 */
-	@Override
-	public void valueChanged(TreeSelectionEvent tse) {
-		
-		// --- Adjust the selection model -----------------
-		this.getDataController().getSelectionModel().setSelectedTreePath(tse.getNewLeadSelectionPath());
-	}
 	
 	/**
 	 * Return the local KeyListener.
@@ -241,7 +240,7 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 			 */
 			@Override
 			public void mousePressed(MouseEvent me) {
-			
+				
 				if (me.getClickCount()==2 && SwingUtilities.isLeftMouseButton(me)==true) {
 					
 					DTNO_Base dtno = getDataController().getSelectionModel().getSelectedDataTreeNodeObjectBase();
@@ -317,6 +316,117 @@ public class JTreeData extends JTree implements TreeSelectionListener {
 			this.resetTreeNodeConfigurationUI(subTreeNode, selTreeNode);
 		}
 		
+	}
+	
+	// ----------------------------------------------------
+	// --- Code for drag and drop handling ----------------
+	
+	/**
+	 * Gets the drag provider.
+	 * @return the drag provider
+	 */
+	private TypedDragProvider<DefaultMutableTreeNode> getDragProvider() {
+		if (dragProvider==null) {
+			dragProvider = new TypedDragProvider<DefaultMutableTreeNode>() {
+				
+				@Override
+				public DefaultMutableTreeNode getDragData(JComponent source) {
+					TreePath treePath = ((JTree)source).getSelectionPath();
+					if (treePath==null) return null;
+					DefaultMutableTreeNode treeNode = (DefaultMutableTreeNode) treePath.getLastPathComponent(); 
+					return treeNode.isLeaf() ? treeNode :  null;
+				}
+				
+				@Override
+				public void dragStarted(DefaultMutableTreeNode draggedObject) {
+					JTreeData.this.getSelectActionGuard().dragStarted();
+				}
+				
+				@Override
+				public void dragFinished(DefaultMutableTreeNode draggedObject, boolean success) {
+					JTreeData.this.getSelectActionGuard().dragFinished();
+				}
+			};
+		}
+		return dragProvider;
+	}
+	
+	/**
+	 * Gets the select action guard.
+	 * @return the select action guard
+	 */
+	private SelectionActionGuard getSelectActionGuard() {
+		if (selectActionGuard==null) {
+			selectActionGuard = new SelectionActionGuard();
+		}
+		return selectActionGuard;
+	}
+	
+	/**
+	 * This class prevents {@link TreeSelectionEvent}s from interfering with drag actions.
+	 * If triggered by mousePressed, the events is delayed till mouseReleased, and possibly 
+	 * canceled if a a drag happened in between. 
+	 * @author Nils Loose - SOFTEC - Paluno - University of Duisburg-Essen
+	 */
+	private class SelectionActionGuard extends MouseAdapter implements TreeSelectionListener {
+		private boolean dragInProgress;
+		private TreePath pendingSelection;
+
+	    /* (non-Javadoc)
+    	 * @see java.awt.event.MouseAdapter#mousePressed(java.awt.event.MouseEvent)
+    	 */
+    	@Override
+	    public void mousePressed(MouseEvent e) {
+	    	this.dragInProgress = false;
+	    }
+
+	    /* (non-Javadoc)
+    	 * @see javax.swing.event.TreeSelectionListener#valueChanged(javax.swing.event.TreeSelectionEvent)
+    	 */
+    	@Override
+	    public void valueChanged(TreeSelectionEvent tse) {
+	    	TreePath path = tse.getNewLeadSelectionPath();
+	        AWTEvent current = EventQueue.getCurrentEvent();
+	        // --- Was the event triggered by mousePressed?
+	        boolean byMousePressed = current instanceof MouseEvent && current.getID() == MouseEvent.MOUSE_PRESSED;
+	        if (byMousePressed==true) {
+	        	// --- Might become a drag -> delay execution -------
+	        	this.pendingSelection = path;
+	        } else {
+	        	// --- No drag, execute immediately -----------------
+	        	this.pendingSelection = null;
+	        	JTreeData.this.getDataController().getSelectionModel().setSelectedTreePath(path);
+	        }
+	    }
+
+	    /* (non-Javadoc)
+    	 * @see java.awt.event.MouseAdapter#mouseReleased(java.awt.event.MouseEvent)
+    	 */
+    	@Override
+	    public void mouseReleased(MouseEvent e) {
+    		// --- If there is a pending selection, apply it now ----
+	    	TreePath p = this.pendingSelection;
+	    	this.pendingSelection = null;
+	        if (this.dragInProgress==false && p != null) {
+	        	JTreeData.this.getDataController().getSelectionModel().setSelectedTreePath(p);
+	        }
+	    }
+
+	    /**
+    	 * Drag started.
+    	 */
+    	protected void dragStarted()  {
+	    	this.dragInProgress = true; 
+	    }
+	    
+    	/**
+    	 * Drag finished.
+    	 */
+    	protected void dragFinished() {
+    		// --- Clear pending selection, since it was a drag event 
+    		this.pendingSelection = null; 
+	    	this.dragInProgress = false;
+	    }
 	}
 	
 }
