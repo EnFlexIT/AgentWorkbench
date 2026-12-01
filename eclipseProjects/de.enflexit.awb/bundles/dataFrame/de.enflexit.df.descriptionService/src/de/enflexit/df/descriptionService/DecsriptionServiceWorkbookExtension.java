@@ -113,7 +113,11 @@ public class DecsriptionServiceWorkbookExtension implements DataWorkbookExtensio
 		HashMap<String, String> reducedDescriptions = new HashMap<String, String>();
 		for (String columnName : descriptionsForTable.keySet()) {
 			DataColumnDescription colDesc = descriptionsForTable.get(columnName);
-			reducedDescriptions.put(columnName, colDesc.getDescription());
+			String unitString = "";
+			if (colDesc.getUnit()!=null && colDesc.getUnit().isBlank()==false) {
+				unitString = String.format(" [%s]", colDesc.getUnit());
+			}
+			reducedDescriptions.put(columnName, colDesc.getDescription() + unitString);
 		}
 		return reducedDescriptions;
 	}
