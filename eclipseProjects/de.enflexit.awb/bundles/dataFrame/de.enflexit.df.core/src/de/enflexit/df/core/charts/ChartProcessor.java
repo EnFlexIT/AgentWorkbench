@@ -201,6 +201,11 @@ public class ChartProcessor {
 				xyPlot.getRangeAxis(1).setLabel(this.getSecondaryYAxisLabel(absChart));
 			}
 			
+			// --- Time series: apply date format -------------------
+			if (absChart instanceof TimeSeriesChart tsChart && xyPlot.getDomainAxis() instanceof DateAxis dateAxis) {
+				this.updateDateTimeFormat(dateAxis, tsChart.getTimeFormat());
+			}
+			
 		}
 	}
 	
@@ -292,19 +297,19 @@ public class ChartProcessor {
 			XYSeriesCollection<String> xyCollection = this.createXYLineDataset();
 			this.addAllXYSeries(dataController, xyCollection, scatterPlot);
 			jfChart = ChartFactory.createScatterPlot(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), xyCollection, PlotOrientation.HORIZONTAL, chart.getShowLegend(), true, false);
-			this.configureXYPlot(jfChart);
+			this.configureXYPlot(jfChart, chart);
 			
 		} else if (chart instanceof TimeSeriesChart tsChart) {
 			TimeSeriesCollection<String> tsCollection = this.createTimeSeriesDataset();
 			this.addAllTimeSeries(dataController, tsCollection, tsChart);
 			jfChart = ChartFactory.createTimeSeriesChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), tsCollection, chart.getShowLegend(), true, false);
-			this.configureXYPlot(jfChart);
+			this.configureXYPlot(jfChart, chart);
 			
 		} else if (chart instanceof LineChart lineChart) {
 			XYSeriesCollection<String> xyCollection = this.createXYLineDataset();
 			this.addAllXYSeries(dataController, xyCollection, lineChart);
 			jfChart = ChartFactory.createXYLineChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), xyCollection, PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
-			this.configureXYPlot(jfChart);
+			this.configureXYPlot(jfChart, chart);
 			
 		}
 
@@ -747,9 +752,11 @@ public class ChartProcessor {
 	
 	/**
 	 * Configure XY plot (scatter, time series and XY line chart).
-	 * @param chart the chart
+	 *
+	 * @param chart the JFreeChart to configure
+	 * @param absChart the chart to be used
 	 */
-	private void configureXYPlot(JFreeChart chart) {
+	private void configureXYPlot(JFreeChart chart, AbstractChart absChart) {
 
 		XYPlot<?> xyPlot = (XYPlot<?>) chart.getPlot();
 		
@@ -788,8 +795,32 @@ public class ChartProcessor {
 			chart.getLegend().setBackgroundPaint(AwbThemeColor.Chart_Background.getColor());
 			chart.getLegend().setItemPaint(AwbThemeColor.Chart_Text.getColor());
 		}
+		
+		// --- Time series: apply date format -------------------
+		if (absChart instanceof TimeSeriesChart tsChart && xyPlot.getDomainAxis() instanceof DateAxis dateAxis) {
+			this.updateDateTimeFormat(dateAxis, tsChart.getTimeFormat());
+		}
+		
 	}
-	
+	/**
+	 * Sets the date format of the specified DateAxis.
+	 * @param dateAxis the date axis
+	 * @param dateFormatPattern the SimpleDateFormat pattern (null or empty = automatic format)
+	 */
+	private void updateDateTimeFormat(DateAxis dateAxis, String dateFormatPattern) {
+
+		if (dateFormatPattern==null || dateFormatPattern.isBlank()==true) {
+			dateAxis.setDateFormatOverride(null);
+			return;
+		}
+
+		try {
+			dateAxis.setDateFormatOverride(new SimpleDateFormat(dateFormatPattern));
+		} catch (IllegalArgumentException iaEx) {
+			System.err.println("[" + this.getClass().getSimpleName() + "] Invalid date format '" + dateFormatPattern + "': " + iaEx.getMessage());
+			dateAxis.setDateFormatOverride(null);
+		}
+	}
 	
 	
 	/**

@@ -176,7 +176,7 @@ public class TimeFormatSelection extends JPanelForActions {
 	 * This method initializes jButtonTimeFormatDefault.
 	 * @return javax.swing.JButton
 	 */
-	private JButton getJButtonTimeFormatDefault() {
+	public JButton getJButtonTimeFormatDefault() {
 		if (jButtonTimeFormatDefault == null) {
 			jButtonTimeFormatDefault = new JButton();
 			jButtonTimeFormatDefault.setIcon(BundleHelper.getImageIcon("MBreset.png"));

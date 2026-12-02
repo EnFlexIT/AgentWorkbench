@@ -49,6 +49,7 @@ import de.enflexit.df.core.ui.selection.JPanelColumnSelection.ColumnSelectionCha
 import de.enflexit.df.core.ui.selection.JPanelColumnSelection.ColumnSelectionChangeListener;
 import de.enflexit.df.core.ui.selection.JPanelColumnSelection.SelectionMode;
 import de.enflexit.df.core.ui.selection.JTextFieldNodeSelection;
+import de.enflexit.common.swing.TimeFormatSelection;
 
 /**
  * The Class JPanelChartConfigurationDataSeries.
@@ -95,6 +96,8 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	private JPanelColumnSelection jPanelColumnSelectionX;
 	private boolean isPauseColumnSelectionChangeListener;
 	private JToggleButton jToggleButtonSmartInsert;
+	private TimeFormatSelection timeFormatSelection;
+	private JLabel jLabelTimeFormat;
 	
 	
 	/**
@@ -104,6 +107,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 	public JPanelChartConfigurationDataSeries(JPanelChartConfiguration jPanelChartConfiguration) {
 		this.jPanelChartConfiguration = jPanelChartConfiguration;
 		this.initialize();
+		this.setChart(null);
 	}
 	/**
 	 * Initialize.
@@ -112,9 +116,9 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		
 		GridBagLayout gridBagLayout = new GridBagLayout();
 		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0, 0};
-		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0, 0, 0};
+		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 		gridBagLayout.columnWeights = new double[]{0.0, 1.0, 0.0, 0.0, Double.MIN_VALUE};
-		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, Double.MIN_VALUE};
 		this.setLayout(gridBagLayout);
 		
 		GridBagConstraints gbc_jLabelHeaderDataSerieses = new GridBagConstraints();
@@ -193,12 +197,25 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		gbc_jButtonSmartInsert.gridy = 6;
 		add(getJToggleButtonSmartInsert(), gbc_jButtonSmartInsert);
 		GridBagConstraints gbc_jPanelColumnSelection = new GridBagConstraints();
-		gbc_jPanelColumnSelection.insets = new Insets(10, 5, 5, 5);
+		gbc_jPanelColumnSelection.insets = new Insets(5, 5, 5, 5);
 		gbc_jPanelColumnSelection.gridwidth = 4;
 		gbc_jPanelColumnSelection.fill = GridBagConstraints.BOTH;
 		gbc_jPanelColumnSelection.gridx = 0;
 		gbc_jPanelColumnSelection.gridy = 7;
 		add(getJPanelColumnSelection(), gbc_jPanelColumnSelection);
+		GridBagConstraints gbc_jLabelTimeFormat = new GridBagConstraints();
+		gbc_jLabelTimeFormat.anchor = GridBagConstraints.NORTH;
+		gbc_jLabelTimeFormat.insets = new Insets(5, 5, 0, 0);
+		gbc_jLabelTimeFormat.gridx = 0;
+		gbc_jLabelTimeFormat.gridy = 8;
+		add(getJLabelTimeFormat(), gbc_jLabelTimeFormat);
+		GridBagConstraints gbc_timeFormatSelection = new GridBagConstraints();
+		gbc_timeFormatSelection.insets = new Insets(5, 5, 5, 0);
+		gbc_timeFormatSelection.gridwidth = 3;
+		gbc_timeFormatSelection.fill = GridBagConstraints.BOTH;
+		gbc_timeFormatSelection.gridx = 1;
+		gbc_timeFormatSelection.gridy = 8;
+		add(getTimeFormatSelection(), gbc_timeFormatSelection);
 	}
 	
 	private JLabel getJLabelHeaderDataSerieses() {
@@ -463,6 +480,22 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		}
 	}
 	
+	private JLabel getJLabelTimeFormat() {
+		if (jLabelTimeFormat == null) {
+			jLabelTimeFormat = new JLabel("<html>Time <br>Format:</html>");
+			jLabelTimeFormat.setFont(new Font("Dialog", Font.BOLD, 12));
+		}
+		return jLabelTimeFormat;
+	}
+	private TimeFormatSelection getTimeFormatSelection() {
+		if (timeFormatSelection == null) {
+			timeFormatSelection = new TimeFormatSelection(false, 5, new Font("Dialog", Font.PLAIN, 12));
+			timeFormatSelection.getJButtonTimeFormatDefault().setIcon(BundleHelper.getThemedIcon("revert_black.png", "revert_grey.png"));
+			timeFormatSelection.getJButtonTimeFormatDefault().setPreferredSize(new Dimension(26, 26));
+			timeFormatSelection.addActionListener(this);
+		}
+		return timeFormatSelection;
+	}
 	
 	/**
 	 * Sets the current tree node selection.
@@ -486,9 +519,24 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 		if (this.chart==null) {
 			this.fillDataSeriesDataModel(null);
 			this.setDataSeries(null);
+			this.getJLabelTimeFormat().setVisible(false);
+			this.getTimeFormatSelection().setVisible(false);
+			
 		} else {
 			List<DataSeries> dsList = this.chart.getDataSeries();
 			this.fillDataSeriesDataModel(dsList);
+			
+			boolean isTimeSeriesChart = false;
+			if (this.chart instanceof TimeSeriesChart ts) {
+				isTimeSeriesChart = true;
+				if (ts.getTimeFormat()==null || ts.getTimeFormat().isBlank()==true) {
+					ts.setTimeFormat(this.getTimeFormatSelection().getDefaultTimeFormat());
+				}
+				this.getTimeFormatSelection().setTimeFormat(ts.getTimeFormat());
+			}
+			this.getJLabelTimeFormat().setVisible(isTimeSeriesChart);
+			this.getTimeFormatSelection().setVisible(isTimeSeriesChart);
+			
 			if (dsList.size()>0) {
 				this.isPauseDataSeriesListListener=true;
 				this.getJListDataSerieses().setSelectedValue(dsList.get(0), true);
@@ -497,6 +545,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 			} else {
 				this.setDataSeries(null);
 			}
+			
 		}
 	}
 	/**
@@ -796,6 +845,13 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 				this.referenceYColumns = new ArrayList<String>();
 			}
 			this.fillColumnDescriptionSelectionLists(treeNodeSelected);
+		
+		} else if (ae.getSource()==this.getTimeFormatSelection()) {
+			// --- Time format was changed --------------------------
+			if (this.chart instanceof TimeSeriesChart ts) {
+				ts.setTimeFormat(this.getTimeFormatSelection().getTimeFormat());
+				this.jPanelChartConfiguration.informAboutChartEdit(DataController.DC_CHART_EDITED_TITLE_OR_LABEL, null, AffectedDataObjects.create(this.chart));
+			}
 			
 		}
 	}
