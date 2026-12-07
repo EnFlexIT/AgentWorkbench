@@ -87,7 +87,6 @@ public class AffectedDataObjects {
 		return this.getInstance(DataSeries.class);
 	}
 	
-	
 	/**
 	 * Returns the first DTNO_Base, if available.
 	 * @return the data tree node object
@@ -95,8 +94,6 @@ public class AffectedDataObjects {
 	public DTNO_Base getDataTreeNodeObject() {
 		return this.getInstance(DTNO_Base.class);
 	}
-	
-	
 	/**
 	 * Returns the first data source tree node object, if available.
 	 * @return the data tree node object

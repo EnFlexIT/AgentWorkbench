@@ -15,6 +15,7 @@ import de.enflexit.charts.model.AbstractChart;
 import de.enflexit.df.core.dataSources.DataSource;
 import de.enflexit.df.core.dataSources.DefaultDataSource;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
+import de.enflexit.df.core.dataSources.integration.DataSourceListener;
 import de.enflexit.df.core.expression.DataFrameExpressionParser;
 import de.enflexit.df.core.workbook.DataWorkbook;
 import de.enflexit.df.core.workbook.DataWorkbook4DB;
@@ -499,14 +500,25 @@ public class DataController {
 	 * Returns the data for the specified resourceLink.
 	 *
 	 * @param resourceLink the resource link
+	 * @param dataSourceListener the data source listener
 	 * @return the data
 	 */
 	public Table getData(String resourceLink) {
+		return this.getData(resourceLink, null);
+	}
+	/**
+	 * Returns the data for the specified resourceLink.
+	 *
+	 * @param resourceLink the resource link
+	 * @param dataSourceListener the data source listener if currently no data is available
+	 * @return the data
+	 */
+	public Table getData(String resourceLink, DataSourceListener dataSourceListener) {
 		
 		if (resourceLink==null || resourceLink.isBlank()==true) return null;
 		
 		try {
-			return new DataFrameExpressionParser(this, resourceLink).getData();
+			return new DataFrameExpressionParser(this, resourceLink).getData(dataSourceListener);
 		} catch (Exception ex) {
 			ex.printStackTrace();
 		}

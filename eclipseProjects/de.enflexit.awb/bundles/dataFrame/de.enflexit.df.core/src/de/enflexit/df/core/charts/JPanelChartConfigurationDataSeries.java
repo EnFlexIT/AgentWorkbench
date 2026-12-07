@@ -40,6 +40,7 @@ import de.enflexit.common.StringHelper;
 import de.enflexit.common.swing.OwnerDetection;
 import de.enflexit.df.core.BundleHelper;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
+import de.enflexit.df.core.expression.ExpressionAnalyzer;
 import de.enflexit.df.core.extension.ColumnDescription;
 import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
@@ -580,7 +581,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 					// --------------------------------------------------------
 					// --- Extract the relevant parts of the reference -------- 
 					// --------------------------------------------------------
-					ReferenceAnalyzer dsRef = new ReferenceAnalyzer(jointReference);
+					ExpressionAnalyzer dsRef = new ExpressionAnalyzer(jointReference);
 					
 					this.referenceTable = dsRef.getTableReference();
 					List<String> columnList = dsRef.getColumnReferences();
@@ -600,7 +601,7 @@ public class JPanelChartConfigurationDataSeries extends JPanel implements Action
 							if (dsCheck instanceof DataSeriesWithReference dsWRefCheck) {
 								if (dsWRefCheck.getReference().startsWith(this.referenceTable)) {
 									// --- Found reference to same table ------
-									ReferenceAnalyzer dsRefCheck = new ReferenceAnalyzer(dsWRefCheck.getReference());
+									ExpressionAnalyzer dsRefCheck = new ExpressionAnalyzer(dsWRefCheck.getReference());
 									if (dsRefCheck.getColumnReferences().size()>=2) {
 										// --- Get 2. column ------------------
 										String yColumn = dsRefCheck.getColumnReferences().get(1);

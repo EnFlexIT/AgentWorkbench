@@ -3,6 +3,7 @@ package de.enflexit.df.core.model;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.SwingUtilities;
@@ -13,6 +14,9 @@ import javax.swing.tree.TreeNode;
 import de.enflexit.df.core.dataSources.DefaultDataSource;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceIntegration;
+import de.enflexit.df.core.dataSources.integration.DataSourceEvent;
+import de.enflexit.df.core.dataSources.integration.DataSourceEvent.DataSourceEventType;
+import de.enflexit.df.core.dataSources.integration.DataSourceListener;
 import de.enflexit.df.core.expression.DataFrameExpressionConstants;
 import de.enflexit.df.core.model.treeNode.DTNO_Base;
 import de.enflexit.df.core.model.treeNode.DTNO_DataWorkbook;
@@ -29,6 +33,8 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 	private static final long serialVersionUID = 3017762238004711124L;
 
 	private DataController dataController;
+	
+	private HashMap<String, List<DataSourceListener>> dataSourceListenerHashMap;
 	
 	/**
 	 * Instantiates a new data tree node model.
@@ -353,6 +359,9 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 			System.err.println("[" + this.getClass().getSimpleName() + "] Could not find DataSourceIntegration of class '" + dataSource.getClass().getSimpleName() + "'!");
 		}
 		
+		// --- Check pending data source listener -------------------
+		this.checkPendingDataSourceListener(ds);
+		
 		// --- Create new node and add to parent --------------------
 		DefaultMutableTreeNode newNode = new DefaultMutableTreeNode(ds);
 		this.insertNodeInto(newNode, dwNode, dwNode.getChildCount());
@@ -418,6 +427,7 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 			this.removedDataSource(ado.getDataWorkbook(), ado.getDataSource());
 			break;
 		}
+		
 	}
 	
 	
@@ -466,7 +476,7 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 		
 		// --- Get the data tree node object --------------------
 		DTNO_Base baseDTNO = (DTNO_Base) dtmNode.getUserObject();
-		return "sUUID('" + baseDTNO.getShortUUID() + "')";
+		return DataFrameExpressionConstants.getExpressionOfUUID(baseDTNO.getShortUUID());
 	}
 	
 	/**
@@ -520,6 +530,7 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 		}
 		return null;
 	}
+
 	/**
 	 * Returns the data table by ID.
 	 *
@@ -527,11 +538,115 @@ public class DataTreeModel extends DefaultTreeModel implements PropertyChangeLis
 	 * @return the data table by ID
 	 */
 	public Table getDataTableByExpression(String tableExpression) {
+		return this.getDataTableByExpression(tableExpression, null);
+	}
+	/**
+	 * Returns the data table by ID.
+	 *
+	 * @param tableExpression the table expression
+	 * @param dataSourceListener the data source listener
+	 * @return the data table by ID
+	 */
+	public Table getDataTableByExpression(String tableExpression, DataSourceListener dataSourceListener) {
+		
 		AbstractDataSourceDTNO<?> dataSourceDTNO = this.getDataSourceDtnoByExpression(tableExpression);
 		if (dataSourceDTNO!=null) {
-			return dataSourceDTNO.getTable();
+			Table table = dataSourceDTNO.getTable();
+			// --- Add a DataSourceListener to the DTNO? ------------
+			if (table==null && dataSourceListener!=null) {
+				dataSourceDTNO.addDataSourceListener(dataSourceListener);
+				return null;
+			}
+			// --- Return what we have ------------------------------
+			return table;
+			
+		} else {
+			// --- No such node/table could be found yet ------------ 
+			this.remindDataSourceListener(tableExpression, dataSourceListener);
 		}
 		return null;
+	}
+	
+	
+	// --------------------------------------------------------------
+	// --- From here handling of pending DataSourceListener ---------
+	// --------------------------------------------------------------	
+	/**
+	 * Returns the data source listener hash map.
+	 * @return the data source listener hash map
+	 */
+	private HashMap<String, List<DataSourceListener>> getDataSourceListenerHashMap() {
+		if (dataSourceListenerHashMap==null) {
+			dataSourceListenerHashMap = new HashMap<>();
+		}
+		return dataSourceListenerHashMap;
+	}
+	/**
+	 * Returns the data source listener.
+	 *
+	 * @param tableExpression the table expression
+	 * @return the data source listener
+	 */
+	private List<DataSourceListener> getDataSourceListener(String tableExpression) {
+		List<DataSourceListener> dataSourceListeners = this.getDataSourceListenerHashMap().get(tableExpression);
+		if (dataSourceListeners==null) {
+			dataSourceListeners = new ArrayList<>();
+			this.getDataSourceListenerHashMap().put(tableExpression, dataSourceListeners);
+		}
+		return dataSourceListeners;
+	}
+	/**
+	 * Adds the data source listener.
+	 *
+	 * @param tableExpression the table expression
+	 * @param listener the listener
+	 */
+	private void remindDataSourceListener(String tableExpression, DataSourceListener listener) {
+		List<DataSourceListener> listenerList = this.getDataSourceListener(tableExpression);
+		if (listenerList.contains(listener)==false) {
+			listenerList.add(listener);
+		}
+	}
+	/**
+	 * Forget the data source listener.
+	 * @param tableExpression the table expression
+	 */
+	private void forgetDataSourceListener(String tableExpression) {
+		this.getDataSourceListenerHashMap().remove(tableExpression);
+	}
+	
+	/**
+	 * Check pending data source listener.
+	 * @param treeNode the tree node
+	 */
+	public void checkPendingDataSourceListener(DefaultMutableTreeNode treeNode) {
+		if (treeNode!=null && treeNode.getUserObject() instanceof AbstractDataSourceDTNO<?> ds) {
+			this.checkPendingDataSourceListener(ds);
+		}
+	}
+	/**
+	 * Check pending data source listener.
+	 * @param ds the data source DTNO
+	 */
+	public void checkPendingDataSourceListener(AbstractDataSourceDTNO<?> ds ) {
+		
+		if (ds==null) return;
+		
+		// --- Do we need to react on this node for listeners? ------ 
+		String tableExpression = DataFrameExpressionConstants.getExpressionOfUUID(ds.getShortUUID()).toLowerCase();
+		List<DataSourceListener> dsListenerList = this.getDataSourceListenerHashMap().get(tableExpression);
+		if (dsListenerList!=null && dsListenerList.size()>=0) {
+			if (ds.getTable()==null) {
+				ds.addDataSourceListener(dsListenerList);
+			} else {
+				DataSourceEvent dsEvent = new DataSourceEvent(DataSourceEventType.TableLoadingFinalized, ds.getAffectedDataObjects());
+				for (DataSourceListener dsListener : dsListenerList) {
+					ds.fireDataSourceEvent(dsListener, dsEvent);
+				}	
+			}
+			// --- Remove the DataSourceListener --------------------
+			this.forgetDataSourceListener(tableExpression);
+		}
 	}
 	
 }

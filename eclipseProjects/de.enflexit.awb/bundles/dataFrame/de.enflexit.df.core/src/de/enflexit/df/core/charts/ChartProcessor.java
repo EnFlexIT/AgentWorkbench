@@ -47,6 +47,7 @@ import de.enflexit.charts.model.PieChart;
 import de.enflexit.charts.model.ScatterPlot;
 import de.enflexit.charts.model.TimeSeriesChart;
 import de.enflexit.common.swing.AwbThemeColor;
+import de.enflexit.df.core.expression.ExpressionAnalyzer;
 import de.enflexit.df.core.extension.DetailViewPanelService.DetailViewTabComponent;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.workbook.DataWorkbook;
@@ -63,9 +64,9 @@ import tech.tablesaw.columns.Column;
  */
 public class ChartProcessor {
 
-	private HashMap<DataController, HashMap<DataWorkbook, List<ChartDefinition>>> dataControllerToWorkbookToChartDefinitionHashMap;
-	
 	private boolean fillWithTestData = false;
+
+	private HashMap<DataController, HashMap<DataWorkbook, List<ChartDefinition>>> dataControllerToWorkbookToChartDefinitionHashMap;
 
 	
 	/**
@@ -109,7 +110,19 @@ public class ChartProcessor {
 		}
 		return chartDefinitionList;
 	}
-
+	/**
+	 * Removes the chart definition list of the specified workbook.
+	 *
+	 * @param dataController the data controller
+	 * @param dataWorkbook the data workbook
+	 */
+	public void removeChartDefinitionList(DataController dataController, DataWorkbook dataWorkbook) {
+		HashMap<DataWorkbook, List<ChartDefinition>> chartInWorkbookHashMap = this.getChartDefinitionInWorkbookHashMap(dataController);
+		if (chartInWorkbookHashMap!=null) {
+			chartInWorkbookHashMap.remove(dataWorkbook);
+		}
+	}
+	
 	/**
 	 * Returns the detail view panels.
 	 *
@@ -471,7 +484,6 @@ public class ChartProcessor {
 			this.updateXYSeries(dataController, xyCollection, chart, dsWRef, DataController.DC_CHART_DATA_SERIES_ADDED);
 		}
 	}
-	
 	/**
 	 * Updates time series.
 	 *
@@ -484,7 +496,7 @@ public class ChartProcessor {
 	private void updateXYSeries(DataController dataController, XYSeriesCollection<String> xyCollection, AbstractChart chart, DataSeriesWithReference dsWRef, String action) {
 
 		// --- Get the column names from the reference --------------
-		List<String> columnNameList = ReferenceAnalyzer.ofDataSeries(dsWRef).getColumnReferences();
+		List<String> columnNameList = ExpressionAnalyzer.ofDataSeries(dsWRef).getColumnReferences();
 		String xColumnName = columnNameList.size()>=1 ? columnNameList.get(0) : null;
 		String yColumnName = columnNameList.size()>=2 ? columnNameList.get(1) : null;
 		
@@ -510,27 +522,27 @@ public class ChartProcessor {
 
 		case DataController.DC_CHART_DATA_SERIES_EDITED:
 			if (xySeries!=null) {
-				Table data = dataController.getData(dsWRef.getReference());
-				if (data==null) break;
-				
 				if (xySeries.getKey().equals(dsWRef.getLabel())==true) {
 					xySeries.clear();
-					this.fillXYSeries(xySeries, data, xColumnName, yColumnName);
 				} else {
 					// --- Label changed: replace series at the same position --
 					XYSeries<String> newSeries = new XYSeries<>(dsWRef.getLabel());
-					this.fillXYSeries(newSeries, data, xColumnName, yColumnName);
 					this.replaceXYSeries(xyCollection, xySeries, newSeries);
+					xySeries = newSeries;
 				}
+				// --- Try getting the data -----------------------------------
+				Table data = dataController.getData(dsWRef.getReference(), new TableDataListenerForCharts(dsWRef.getReference(), this, xySeries));
+				this.fillXYSeries(xySeries, data, xColumnName, yColumnName);
 				break;
 			}
 
 		case DataController.DC_CHART_DATA_SERIES_ADDED:
-			Table data = dataController.getData(dsWRef.getReference());
-			if (data==null) break;
 			XYSeries<String> newSeries = new XYSeries<>(dsWRef.getLabel());
-			this.fillXYSeries(newSeries, data, xColumnName, yColumnName);
 			xyCollection.addSeries(newSeries);
+			xySeries = newSeries;
+			// --- Try getting the data ---------------------------------------
+			Table data = dataController.getData(dsWRef.getReference(), new TableDataListenerForCharts(dsWRef.getReference(), this, newSeries));
+			this.fillXYSeries(newSeries, data, xColumnName, yColumnName);
 			break;
 		}
 	}
@@ -540,8 +552,10 @@ public class ChartProcessor {
 	 * @param xySeries the time series to fill
 	 * @param data the Tablesaw table
 	 */
-	private void fillXYSeries(XYSeries<String> xySeries, Table data, String xColumnName, String yColumnName) {
+	public void fillXYSeries(XYSeries<String> xySeries, Table data, String xColumnName, String yColumnName) {
 
+		if (xySeries==null || data==null) return;
+		
 		try {
 			
 			NumericColumn<?> xColumn = (NumericColumn<?>) data.column(xColumnName);
@@ -593,7 +607,7 @@ public class ChartProcessor {
 		TimeSeriesCollection<String> tsData = new TimeSeriesCollection<>();
 		// --- Fill with test data ? ----------------------
 		if (this.fillWithTestData==true) {
-			TimeSeries<String> vw = new TimeSeries<>("VW");       // Zulassungen pro Monat
+			TimeSeries<String> vw = new TimeSeries<>("VW");
 			TimeSeries<String> bmw = new TimeSeries<>("BMW");
 			int[] vwValues  = { 120, 135, 128, 150, 162, 158 };
 			int[] bmwValues = {  80,  85,  95,  90, 102, 110 };
@@ -626,9 +640,9 @@ public class ChartProcessor {
 	 * Updates time series.
 	 *
 	 * @param dataController the data controller
-	 * @param tsCollection the ts collection
-	 * @param chart the ts chart
-	 * @param dsReference the ds reference
+	 * @param tsCollection the TimeSeriesCollection to work on
+	 * @param chart the actual chart
+	 * @param dsWRef the DataSeriesWithReference
 	 * @param action the action
 	 */
 	private void updateTimeSeries(DataController dataController, TimeSeriesCollection<String> tsCollection, AbstractChart chart, DataSeriesWithReference dsWRef, String action) {
@@ -655,27 +669,28 @@ public class ChartProcessor {
 
 		case DataController.DC_CHART_DATA_SERIES_EDITED:
 			if (tSeries!=null) {
-				Table data = dataController.getData(dsWRef.getReference());
-				if (data==null) break;
-				
 				if (tSeries.getKey().equals(dsWRef.getLabel())==true) {
 					tSeries.clear();
-					this.fillTimeSeries(tSeries, data);
 				} else {
-					// --- Label changed: replace series at the same position --
+					// --- Label changed: replace series at the same position -
 					TimeSeries<String> newSeries = new TimeSeries<>(dsWRef.getLabel());
-					this.fillTimeSeries(newSeries, data);
 					this.replaceTimeSeries(tsCollection, tSeries, newSeries);
+					tSeries = newSeries;
 				}
+				// --- Try getting the data -----------------------------------
+				Table data = dataController.getData(dsWRef.getReference(), new TableDataListenerForCharts(dsWRef.getReference(), this, tSeries));
+				this.fillTimeSeries(tSeries, data);
+				
 				break;
 			}
 
 		case DataController.DC_CHART_DATA_SERIES_ADDED:
-			Table data = dataController.getData(dsWRef.getReference());
-			if (data==null) break;
 			TimeSeries<String> newSeries = new TimeSeries<>(dsWRef.getLabel());
-			this.fillTimeSeries(newSeries, data);
 			tsCollection.addSeries(newSeries);
+			tSeries = newSeries;
+			// --- Try getting the data ---------------------------------------
+			Table data = dataController.getData(dsWRef.getReference(), new TableDataListenerForCharts(dsWRef.getReference(), this, tSeries));
+			this.fillTimeSeries(tSeries, data);
 			break;
 		}
 	}
@@ -685,8 +700,10 @@ public class ChartProcessor {
 	 * @param tSeries the time series to fill
 	 * @param data the Tablesaw table
 	 */
-	private void fillTimeSeries(TimeSeries<String> tSeries, Table data) {
+	public void fillTimeSeries(TimeSeries<String> tSeries, Table data) {
 
+		if (tSeries==null || data==null) return;
+		
 		try {
 			Column<?> timeColumn = data.column(0);
 			NumericColumn<?> valueColumn = (NumericColumn<?>) data.column(1);

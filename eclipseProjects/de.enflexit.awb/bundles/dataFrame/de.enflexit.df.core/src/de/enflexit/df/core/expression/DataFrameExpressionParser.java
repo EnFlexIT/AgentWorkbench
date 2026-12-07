@@ -1,14 +1,13 @@
 package de.enflexit.df.core.expression;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import de.enflexit.common.NumberHelper;
+import de.enflexit.df.core.TableHelper;
+import de.enflexit.df.core.dataSources.integration.DataSourceListener;
 import de.enflexit.df.core.model.DataController;
 import tech.tablesaw.api.Table;
-import tech.tablesaw.columns.Column;
 
 /**
  * The Class DataFrameExpressionParser.
@@ -53,24 +52,34 @@ public class DataFrameExpressionParser {
 	public String getResourceLink() {
 		return resourceLink;
 	}
+
 	
 	/**
-	 * Returns the data.
-	 * @return the data
+	 * Returns the data for the specified resource link.
+	 * @return the data or <code>null</code>, if no data was found 
 	 */
 	public Table getData() {
+		return this.getData(null);
+	}
+	/**
+	 * Returns the data for the specified resource link.
+	 *
+	 * @param dataSourceListener the optional DataSourceListener that react in case that the data table was filled with data
+	 * @return the data or <code>null</code>, if no data was found 
+	 */
+	public Table getData(DataSourceListener dataSourceListener) {
 		if (table==null) {
-			this.parse();
+			this.parse(dataSourceListener);
 		}
 		return table;
 	}
-	
 	/**
 	 * Parses the.
+	 * @param dataSourceListener the data source listener
 	 */
-	private void parse() {
+	private void parse(DataSourceListener dataSourceListener) {
 		
-		if (resourceLink==null || resourceLink.trim().isBlank()==true) return;
+		if (this.resourceLink==null || this.resourceLink.trim().isBlank()==true) return;
 		
 		// --- Remove square bracket --------------------------------
 		String workExp = this.removeSquareBrackets(resourceLink.toLowerCase().trim());
@@ -82,7 +91,7 @@ public class DataFrameExpressionParser {
 		String columnExpression = this.extractColumnExpression(workExp);
 
 		// --- Request table from tree ------------------------------
-		Table workTable = this.dataController.getDataTreeModel().getDataTableByExpression(tableExpression);
+		Table workTable = this.dataController.getDataTreeModel().getDataTableByExpression(tableExpression, dataSourceListener);
 		if (workTable==null) return;
 		
 		// --- Prepare return statements ----------------------------
@@ -95,13 +104,11 @@ public class DataFrameExpressionParser {
 		List<String>  columnNameList  = this.extractColumnNames(columnExpression);
 		List<Integer> columnIndexList = this.getColumnIndexList(columnNameList);
 		if (columnIndexList!=null) {
-			this.table = selectTableColumnsByIndex(workTable, columnIndexList);
+			this.table = TableHelper.selectTableColumnsByIndex(workTable, columnIndexList);
 		} else {
-			this.table = selectTableColumnsByName(workTable, columnNameList);
+			this.table = TableHelper.selectTableColumnsByName(workTable, columnNameList);
 		}
-		
 	}
-	
 	
 	/**
 	 * Based on the column name list, converts and returns a column index list, if all elements are numeric data types.
@@ -120,58 +127,6 @@ public class DataFrameExpressionParser {
 		return indexList;
 	}
 	
-	/**
-	 * Select table columns by index.
-	 *
-	 * @param table the table
-	 * @param colNameList the col name list
-	 * @return the table
-	 */
-	private Table selectTableColumnsByIndex(Table table, List<Integer> colIndexList) {
-		int[] indices = colIndexList.stream().mapToInt(Integer::intValue).toArray();;
-		return table.selectColumns(indices);
-		
-	}
-	/**
-	 * Selects columns from the specified table by the specified names.
-	 *
-	 * @param table the table
-	 * @param colNameList the column name list
-	 * @return the table
-	 */
-	private Table selectTableColumnsByName(Table table, List<String> colNameList) {
-	    
-		if (table==null) return null;
-		
-		String[] resolved = colNameList.stream()
-				.map(name -> table.columnNames().stream()
-					.filter(col -> col.equalsIgnoreCase(name))
-					.findFirst()
-					.orElseThrow(() -> new IllegalArgumentException("Column '" + name + "' not found. Available Columns are: " + table.columnNames())))
-				.distinct()
-				.toArray(String[]::new);
-
-		// --- Check column sizes -------------------------------
-		List<Column<?>> columns = Arrays.stream(resolved).map(table::column).collect(Collectors.toList());
-		int maxSize = columns.stream().mapToInt(Column::size).max().orElse(0);
-		boolean sameSize = columns.stream().allMatch(col -> col.size()==maxSize);
-		if (sameSize==true) {
-			return table.selectColumns(resolved);
-		}
-
-		// --- Different sizes: work on padded copies -----------
-		System.err.println("[" + this.getClass().getSimpleName() + "] Columns of table '" + table.name() + "' have different sizes: " + columns.stream().map(col -> col.name() + "=" + col.size()).collect(Collectors.joining(", ")));
-
-		Table result = Table.create(table.name());
-		for (Column<?> col : columns) {
-			Column<?> copy = col.copy();
-			while (copy.size() < maxSize) {
-				copy.appendMissing();
-			}
-			result.addColumns(copy);
-		}
-	    return result;
-	}
 	
 	
 	/**
