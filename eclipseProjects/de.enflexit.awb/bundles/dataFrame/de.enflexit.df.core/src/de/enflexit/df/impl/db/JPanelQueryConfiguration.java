@@ -78,6 +78,7 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private boolean isPauserEditStateDocumentListener;
 	
 	private JLabel jLabelHeader;
+	private JScrollPane jScrollPaneSqlSatement;
 	private JTextArea jTextAreaSqlStatement;
 	private JLabel jLabelSQLHeader;
 	private JLabel jLabelNo;
@@ -101,12 +102,15 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private JTextField jTextFieldRowsPerPage;
 	private JToggleButton jToggleButtonEnabledPagination;
 	private JLabel jLabelSQLCheck;
+
+	private JScrollPane jScrollPaneSqlCheckResult;
 	private JTextArea jTextAreaSqlCheckResult;
 	
 	private JSeparator separator;
 	private JPanelTableDictionary jPanelTableDictionary;
 	
 	private DatabaseConnection databaseConnection;
+	
 	
 	/**
 	 * Instantiates a new JPanel that enables to configure queries.
@@ -274,26 +278,26 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		gbc_jLabelSQLHeader.gridx = 0;
 		gbc_jLabelSQLHeader.gridy = 5;
 		this.add(this.getJLabelSQLHeader(), gbc_jLabelSQLHeader);
-		GridBagConstraints gbc_textAreaSqlStatement = new GridBagConstraints();
-		gbc_textAreaSqlStatement.gridwidth = 3;
-		gbc_textAreaSqlStatement.insets = new Insets(10, 5, 0, 10);
-		gbc_textAreaSqlStatement.fill = GridBagConstraints.BOTH;
-		gbc_textAreaSqlStatement.gridx = 1;
-		gbc_textAreaSqlStatement.gridy = 5;
-		this.add(this.getJTextAreaSqlStatement(), gbc_textAreaSqlStatement);
+		GridBagConstraints gbc_scrollPaneSqlStatement = new GridBagConstraints();
+		gbc_scrollPaneSqlStatement.gridwidth = 3;
+		gbc_scrollPaneSqlStatement.insets = new Insets(10, 5, 0, 10);
+		gbc_scrollPaneSqlStatement.fill = GridBagConstraints.BOTH;
+		gbc_scrollPaneSqlStatement.gridx = 1;
+		gbc_scrollPaneSqlStatement.gridy = 5;
+		this.add(this.getJScrollPaneSqlSatement(), gbc_scrollPaneSqlStatement);
 		GridBagConstraints gbc_jLabelSQLCheck = new GridBagConstraints();
 		gbc_jLabelSQLCheck.anchor = GridBagConstraints.NORTH;
 		gbc_jLabelSQLCheck.insets = new Insets(12, 10, 0, 0);
 		gbc_jLabelSQLCheck.gridx = 0;
 		gbc_jLabelSQLCheck.gridy = 6;
 		add(getJLabelSQLCheck(), gbc_jLabelSQLCheck);
-		GridBagConstraints gbc_jTextAreaSqlCheckResult = new GridBagConstraints();
-		gbc_jTextAreaSqlCheckResult.insets = new Insets(10, 5, 0, 10);
-		gbc_jTextAreaSqlCheckResult.gridwidth = 3;
-		gbc_jTextAreaSqlCheckResult.fill = GridBagConstraints.BOTH;
-		gbc_jTextAreaSqlCheckResult.gridx = 1;
-		gbc_jTextAreaSqlCheckResult.gridy = 6;
-		add(getJTextAreaSqlCheckResult(), gbc_jTextAreaSqlCheckResult);
+		GridBagConstraints gbc_jScrollPaneSqlCheckResult = new GridBagConstraints();
+		gbc_jScrollPaneSqlCheckResult.insets = new Insets(10, 5, 0, 10);
+		gbc_jScrollPaneSqlCheckResult.gridwidth = 3;
+		gbc_jScrollPaneSqlCheckResult.fill = GridBagConstraints.BOTH;
+		gbc_jScrollPaneSqlCheckResult.gridx = 1;
+		gbc_jScrollPaneSqlCheckResult.gridy = 6;
+		add(getJScrollPaneSqlCheckResult(), gbc_jScrollPaneSqlCheckResult);
 		GridBagConstraints gbc_separator = new GridBagConstraints();
 		gbc_separator.fill = GridBagConstraints.HORIZONTAL;
 		gbc_separator.insets = new Insets(10, 10, 0, 10);
@@ -739,6 +743,14 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		}
 		return jLabelSQLHeader;
 	}
+
+	private JScrollPane getJScrollPaneSqlSatement() {
+		if (jScrollPaneSqlSatement == null) {
+			jScrollPaneSqlSatement = new JScrollPane();
+			jScrollPaneSqlSatement.setViewportView(this.getJTextAreaSqlStatement());
+		}
+		return jScrollPaneSqlSatement;
+	}
 	private JTextArea getJTextAreaSqlStatement() {
 		if (jTextAreaSqlStatement == null) {
 			jTextAreaSqlStatement = new JTextArea();
@@ -756,6 +768,13 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 			jLabelSQLCheck.setFont(new Font("Dialog", Font.BOLD, 12));
 		}
 		return jLabelSQLCheck;
+	}
+	private JScrollPane getJScrollPaneSqlCheckResult() {
+		if (jScrollPaneSqlCheckResult == null) {
+			jScrollPaneSqlCheckResult = new JScrollPane();
+			jScrollPaneSqlCheckResult.setViewportView(this.getJTextAreaSqlCheckResult());
+		}
+		return jScrollPaneSqlCheckResult;
 	}
 	private JTextArea getJTextAreaSqlCheckResult() {
 		if (jTextAreaSqlCheckResult == null) {
