@@ -14,7 +14,6 @@ import java.util.Set;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.query.MutationQuery;
-import org.hibernate.query.NativeQuery;
 import org.hibernate.query.Query;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -438,32 +437,44 @@ public class WebAppDatabaseHandler {
 		if (userGroupRoleIds == null) {
 			return Collections.emptyList();
 		}
+		
+		boolean hasRoles = userGroupRoleIds.size() > 0;
+		if (hasRoles == false && includePublicMenus == false) return Collections.emptyList();
+		
 		Session session = this.getSession();
 		if (session == null) {
 			throw new IOException("Could not obtain a valid database session.");
 		}	
+		
 		Transaction transaction = null;
 		try {
 			transaction = session.beginTransaction();
-			String sql;
-			if (includePublicMenus == true) {
-				sql = "SELECT DISTINCT sm.* " 
-						+"FROM site_menu sm " 
-						+"LEFT JOIN site_menu_group_roles smgr ON sm.id_site_menu = smgr.id_site_menu " 
-						+"WHERE smgr.id_group_role IN (:roleIds) " 
-						+"OR smgr.id_site_menu IS NULL " 
-						+"ORDER BY sm.position ASC";
-			} else {
+			String hql;
+			if (hasRoles == true && includePublicMenus == true) {
+				hql = "SELECT DISTINCT sm FROM SiteMenu sm " +
+					  "LEFT JOIN FETCH sm.translations " +
+					  "LEFT JOIN sm.allowedGroupRoles gr " +
+					  "WHERE gr.id IN (:roleIds) OR sm.allowedGroupRoles IS EMPTY " +
+					  "ORDER BY sm.position ASC";
 				
-				sql = "SELECT DISTINCT sm.* " 
-						+"FROM site_menu sm "
-						+"LEFT JOIN site_menu_group_roles smgr ON sm.id_site_menu = smgr.id_site_menu " 
-						+"WHERE smgr.id_group_role IN (:roleIds) " 
-						+ "ORDER BY sm.position ASC";
+			} else if (hasRoles == true) {
+				hql = "SELECT DISTINCT sm FROM SiteMenu sm " +
+						  "LEFT JOIN FETCH sm.translations " +
+						  "JOIN sm.allowedGroupRoles gr " +
+						  "WHERE gr.id IN (:roleIds) " +
+						  "ORDER BY sm.position ASC";
+			} else {
+				hql = "SELECT DISTINCT sm FROM SiteMenu sm " +
+						  "LEFT JOIN FETCH sm.translations " +
+						  "WHERE sm.allowedGroupRoles IS EMPTY " +
+						  "ORDER BY sm.position ASC";				
 			}
 
-			NativeQuery<SiteMenu> query = session.createNativeQuery(sql, SiteMenu.class);
-	    	query.setParameter("roleIds", userGroupRoleIds);			
+			Query<SiteMenu> query = session.createQuery(hql, SiteMenu.class);
+			
+			if (hasRoles == true) {
+				query.setParameter("roleIds", userGroupRoleIds);			
+			}
 			List<SiteMenu> menusForUser = query.getResultList();
 			transaction.commit();
 			return menusForUser;
@@ -478,6 +489,12 @@ public class WebAppDatabaseHandler {
 		}
 	}
 	
+	/**
+	 * Returns all available SiteMenu entities.
+	 *
+	 * @return A List containing all available SiteMenu entities.
+	 * @throws IOException Signals that an I/O exception has occurred.
+	 */
 	public List<SiteMenu> getAllMenus() throws IOException {
 		Session session = this.getSession();
 		if (session == null) {
@@ -540,7 +557,9 @@ public class WebAppDatabaseHandler {
 				parentMenuId = parentMenu.getId();
 			}
 			menu.setParentMenu(parentMenu);
-			menu.setAllowedGroupRoles(requiredRolesForAccess);
+			if (this.isValidMaxDepth(menu) == false) {
+				throw new IllegalArgumentException("Maximum menu nesting depth of 4 levels exceeded.");
+			}
 			
 			// --- Find the highest available position within the same parent ---------------------
 			int lastPosition = this.getMenuCountInParent(session, parentMenuId) +1;
@@ -557,6 +576,7 @@ public class WebAppDatabaseHandler {
 		    	this.makeRoomForInsertedMenu(session, parentMenuId, actualPosition);
 		    }
 
+		    menu.setAllowedGroupRoles(requiredRolesForAccess);
 			session.persist(menu);
 			transaction.commit();
 
@@ -615,6 +635,8 @@ public class WebAppDatabaseHandler {
 				if (newParentMenu == null) {
 					throw new IllegalArgumentException("The new parent menu with ID [" + newParentId + "] could not be found.");
 				}
+				/* Only need to validate no cycle is created if the parent will change to a new 
+				 * menu (newParentId != null), otherwise no cylces can be created. */
 				this.validateNoCycle(existingMenu, newParentMenu);
 			}
 			
@@ -637,11 +659,15 @@ public class WebAppDatabaseHandler {
 			}
 			
 			if (parentChanged == true) {
+				
+				existingMenu.setParentMenu(newParentMenu);
+				if (this.isValidMaxDepth(existingMenu) == false) {
+					throw new IllegalArgumentException("Maximum menu nesting depth of 4 levels exceeded.");
+				}
 				// --- close gap in old  parent menu and make room in the new one -----------------
 				this.closeGapAfterRemovedMenu(session, oldParentId, existingMenu.getPosition());
 				this.makeRoomForInsertedMenu(session, newParentId, actualPosition);
 				
-				existingMenu.setParentMenu(newParentMenu);
 
 			} else if (positionChanged == true) {
 				// --- Only need to reorder within parent menu ------------------------------------
@@ -990,7 +1016,7 @@ public class WebAppDatabaseHandler {
 
 			// --- Prepare and persist the junction table -----------------------------------------
 			SiteMenuContent siteMenuContent = new SiteMenuContent();
-			siteMenuContent.setContentListPosition(targetPosition);
+			siteMenuContent.setContentListPosition(actualPosition);
 			siteMenuContent.setSiteContent(siteContent);
 			siteMenuContent.setSiteMenu(dbMenu);
 			session.persist(siteMenuContent);
@@ -1565,6 +1591,53 @@ public class WebAppDatabaseHandler {
 	// --- Helper Methods -------------------------------------------
 	// --------------------------------------------------------------
 
+	/**
+	 * Checks if is valid max depth.
+	 *
+	 * @param menuToCheck the menu to check
+	 * @return true, if is valid max depth
+	 */
+	private boolean isValidMaxDepth(SiteMenu menuToCheck) {
+		
+		int depthCounter = 1;
+		SiteMenu currentMenu = menuToCheck;
+		
+		while (currentMenu.getParentMenu() != null) {
+			currentMenu = currentMenu.getParentMenu();
+			depthCounter++;
+		}
+
+		if (depthCounter > 4) return false;
+		
+		return checkDepthOfChildMenus(menuToCheck.getChildMenus(), depthCounter);
+	}
+	/**
+	 * Check depth of child menus.
+	 *
+	 * @param childMenus the child menus
+	 * @param parentDepth the parent depth
+	 * @return true, if successful
+	 */
+	private boolean checkDepthOfChildMenus(List<SiteMenu> childMenus, int parentDepth) {
+		
+		if (childMenus == null || childMenus.isEmpty()) {
+			return true;
+		}
+
+		int currentDepth = parentDepth + 1;
+		if (currentDepth > 4) {
+			return false;
+		}
+
+		for (SiteMenu menu : childMenus) {
+			if (checkDepthOfChildMenus(menu.getChildMenus(), currentDepth) == false) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+	
 	/**
 	 * Validates that assigning {@code candidateParent} as the parent of {@code menuBeingMoved}
 	 * does not create a cycle in the menu hierarchy (such as a self-reference or moving a menu

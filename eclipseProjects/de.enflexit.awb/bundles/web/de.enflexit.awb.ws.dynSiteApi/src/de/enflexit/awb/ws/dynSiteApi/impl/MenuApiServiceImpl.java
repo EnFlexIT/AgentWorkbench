@@ -1,6 +1,7 @@
 package de.enflexit.awb.ws.dynSiteApi.impl;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,24 +62,26 @@ public class MenuApiServiceImpl extends MenuApiService {
             return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "New menu is not defined as a head menu but no parent ID was provided.")).build();
     	}
     	
-    	// --- Convert the rest MenuItem to a database SiteMenu -----------------------------------
-    	SiteMenu newMenu = TypeConverter.toDBSiteMenu(menuItem);
     	
     	// --- Try to persist the new menu and return the resulting id or error -------------------
     	try {
-    		Set<GroupRole> requiredRolesForAccess = this.getDatabaseHandler().getUserManagementDatabaseHandler().findGroupRolesByNames(createMenuRequest.getAllowedRoles());
+    		List<String> requestedRoles = createMenuRequest.getAllowedRoles();
+    		Set<String> uniqueRequestRoles = requestedRoles == null ? Collections.emptySet() : new HashSet<String>(requestedRoles);
+    		Set<GroupRole> matchingGroupRoles = this.getDatabaseHandler().getUserManagementDatabaseHandler().findGroupRolesByNames(uniqueRequestRoles);
     		
-    		if (createMenuRequest.getAllowedRoles().size() != requiredRolesForAccess.size()) {
-				// --- Different sizes means some role specified in the request does not exist ----
+    		if (uniqueRequestRoles.size() != matchingGroupRoles.size()) {
+				// --- There was some issue finding the requested roles ---------------------------
 				return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "Invalid role(s) specified.")).build();
     		}
-    		this.getDatabaseHandler().persistNewMenu(newMenu, requiredRolesForAccess);
+    		
+    		SiteMenu newMenu = TypeConverter.toDBSiteMenu(menuItem);
+    		this.getDatabaseHandler().persistNewMenu(newMenu, matchingGroupRoles);
     		return Response.status(Status.CREATED).entity(new CreateMenu201Response().menuId(newMenu.getId())).build();
 			
 		} catch (IllegalArgumentException iae) {
 			return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, iae.getMessage())).build();
 
-		} catch (IOException | ServiceException e) {
+		} catch (IOException | IllegalStateException | ServiceException e) {
 			return Response.status(Status.SERVICE_UNAVAILABLE).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "The requested service is currently unavailable.")).build();
 		}
     	
@@ -277,20 +280,21 @@ public class MenuApiServiceImpl extends MenuApiService {
 			return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "Menu ID and required roles must be specified.")).build(); 		
     	}
 		try {
-			Set<GroupRole> requiredRolesForAccess = this.getDatabaseHandler().getUserManagementDatabaseHandler().findGroupRolesByNames(requestBody); 
-			
-			if (requestBody.size() != requiredRolesForAccess.size()) {
-				// --- Different sizes means some role specified in requestBody does not exist ----
+    		Set<String> uniqueRequestRoles = requestBody == null ? Collections.emptySet() : new HashSet<String>(requestBody);
+    		Set<GroupRole> matchingGroupRoles = this.getDatabaseHandler().getUserManagementDatabaseHandler().findGroupRolesByNames(uniqueRequestRoles);
+    		
+    		if (uniqueRequestRoles.size() != matchingGroupRoles.size()) {
+				// --- There was some issue finding the requested roles ---------------------------
 				return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "Invalid role(s) specified.")).build();
-			}
+    		}
 			
-			this.getDatabaseHandler().updateMenuPermissions(menuId, requiredRolesForAccess);
+			this.getDatabaseHandler().updateMenuPermissions(menuId, matchingGroupRoles);
 			return Response.ok().build();
 
 		} catch (IllegalArgumentException iae) {
 			return Response.status(Status.BAD_REQUEST).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, iae.getMessage())).build();
 
-		} catch (IOException | ServiceException e) {
+		} catch (IOException | IllegalStateException | ServiceException e) {
 			return Response.status(Status.SERVICE_UNAVAILABLE).entity(new ApiResponseMessage(ApiResponseMessage.ERROR, "The requested service is currently unavailable.")).build();
 		}
     }
