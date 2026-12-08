@@ -1,6 +1,8 @@
 package de.enflexit.db.userManagement;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -9,6 +11,8 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.query.NativeQuery;
 import org.hibernate.query.Query;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import de.enflexit.db.userManagement.dataModel.GroupRole;
 import de.enflexit.db.userManagement.dataModel.User;
@@ -24,7 +28,7 @@ import jakarta.persistence.TypedQuery;
 public class UserManagementDatabaseHandler {
 	
 	private Session session;
-	
+	private static Logger LOGGER = LoggerFactory.getLogger(UserManagementDatabaseHandler.class);
 	/**
 	 * Instantiates a new database handler.
 	 * @param session the session instance to use
@@ -314,6 +318,7 @@ public class UserManagementDatabaseHandler {
 
 			} catch (Exception ex) {
 				this.doTransactionRollBack(transaction);
+				LOGGER.error("Error while loading backend user roles", ex);
 				return new HashSet<>();
 
 			} finally {
@@ -360,6 +365,7 @@ public class UserManagementDatabaseHandler {
 
 			} catch (Exception ex) {
 				this.doTransactionRollBack(transaction);
+				LOGGER.error("Error while loading frontend user roles", ex);
 				return new HashSet<>();
 
 			} finally {
@@ -374,37 +380,41 @@ public class UserManagementDatabaseHandler {
 	 *
 	 * @param roleNames the role names
 	 * @return the sets the
+	 * @throws IOException Signals that an I/O exception has occurred.
+	 * @throws IllegalStateException Signals that for some reason the roles couldn't be loaded
 	 */
-	public Set<GroupRole> findGroupRolesByNames(List<String> roleNames) {
-		
+	public Set<GroupRole> findGroupRolesByNames(Collection<String> roleNames) throws IOException {
+
 		if (roleNames == null || roleNames.isEmpty() == true) {
 			return new HashSet<>();
 		}
 
 		Session session = this.getSession();
-		
-		if (session != null) {
 
-			Transaction transaction = null;
-			try {
-				transaction = session.beginTransaction();
-				String jpql = "SELECT gr FROM GroupRole gr WHERE gr.role IN :roleNames";
+		if (session == null)
+			throw new IOException("Could not obtain a valid hibernate session.");
 
-				TypedQuery<GroupRole> query = session.createQuery(jpql, GroupRole.class);
-				query.setParameter("roleNames", roleNames);
-				List<GroupRole> userGroupRoles = query.getResultList();
-				transaction.commit();
-				return new HashSet<GroupRole>(userGroupRoles);
+		Transaction transaction = null;
+		try {
+			transaction = session.beginTransaction();
+			String jpql = "SELECT gr FROM GroupRole gr WHERE gr.role IN :roleNames";
 
-			} catch (Exception ex) {
-				this.doTransactionRollBack(transaction);
-				return new HashSet<>();
+			TypedQuery<GroupRole> query = session.createQuery(jpql, GroupRole.class);
+			query.setParameter("roleNames", roleNames);
+			List<GroupRole> userGroupRoles = query.getResultList();
+			transaction.commit();
+			return new HashSet<GroupRole>(userGroupRoles);
 
-			} finally {
-				session.clear();
-			}
+		} catch (Exception ex) {
+			this.doTransactionRollBack(transaction);
+			String msg = "Error while loading group roles by name";
+			LOGGER.error(msg, ex);
+			throw new IllegalStateException(msg, ex);
+			
+		} finally {
+			session.clear();
 		}
-		return new HashSet<>();
+
 	}
 	
 }

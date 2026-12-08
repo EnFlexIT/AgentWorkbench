@@ -149,19 +149,18 @@ public class JPanelTableDictionary extends JPanel {
 		this.setLayout(gridBagLayout);
 		
 		GridBagConstraints gbc_jLLabelHeaderTable = new GridBagConstraints();
-		gbc_jLLabelHeaderTable.insets = new Insets(0, 0, 5, 5);
+		gbc_jLLabelHeaderTable.insets = new Insets(0, 0, 0, 5);
 		gbc_jLLabelHeaderTable.anchor = GridBagConstraints.WEST;
 		gbc_jLLabelHeaderTable.gridx = 0;
 		gbc_jLLabelHeaderTable.gridy = 0;
 		this.add(this.getJLLabelHeaderTable(), gbc_jLLabelHeaderTable);
 		GridBagConstraints gbc_jLabelHeaderColumn = new GridBagConstraints();
-		gbc_jLabelHeaderColumn.insets = new Insets(0, 5, 5, 5);
+		gbc_jLabelHeaderColumn.insets = new Insets(0, 5, 0, 5);
 		gbc_jLabelHeaderColumn.anchor = GridBagConstraints.WEST;
 		gbc_jLabelHeaderColumn.gridx = 1;
 		gbc_jLabelHeaderColumn.gridy = 0;
 		this.add(this.getJLabelHeaderColumn(), gbc_jLabelHeaderColumn);
 		GridBagConstraints gbc_jButtonWizzard = new GridBagConstraints();
-		gbc_jButtonWizzard.insets = new Insets(0, 0, 5, 0);
 		gbc_jButtonWizzard.gridx = 2;
 		gbc_jButtonWizzard.gridy = 0;
 		add(getJButtonWizzard(), gbc_jButtonWizzard);
