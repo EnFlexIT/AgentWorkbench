@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
+//import java.util.concurrent.atomic.AtomicReference;
+//import java.util.concurrent.atomic.AtomicStampedReference;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.swing.JDialog;
@@ -35,6 +37,7 @@ import org.eclipse.equinox.security.storage.StorageException;
 import com.nimbusds.oauth2.sdk.AuthorizationCode;
 import com.nimbusds.oauth2.sdk.ParseException;
 import com.nimbusds.oauth2.sdk.SerializeException;
+//import com.nimbusds.oauth2.sdk.id.State;
 import com.nimbusds.oauth2.sdk.token.AccessToken;
 import com.nimbusds.oauth2.sdk.token.RefreshToken;
 import com.nimbusds.openid.connect.sdk.AuthenticationErrorResponse;
@@ -107,6 +110,8 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 	private OIDCCallbackHTTPServer callbackServer;
 	
 	private Timer authenticationTimeout;
+	
+//	private AtomicReference<State> expectedState;
 	
 	/**
 	 * Instantiates a new OIDC authorization.
@@ -880,36 +885,48 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 	 */
 	@Override
 	public void callbackReceived(HttpExchange exchange) {
+
 		try {
-			
+
 			this.stopAuthenticationTimeout();
-			
-			AuthenticationResponse response = AuthenticationResponseParser.parse(exchange.getRequestURI());
-			
+
+			// --- Build absolute callback URI -----------------------
+			URI requestURI = exchange.getRequestURI();
+			String rawQuery = requestURI.getRawQuery();
+			if (rawQuery == null) {
+				throw new ParseException("Missing callback query parameters");
+			}
+			URI callbackURI = URI.create(this.getLocalCallbackURL() + "?" + rawQuery);
+
+			// --- Parse authentication response ---------------------
+			AuthenticationResponse response = AuthenticationResponseParser.parse(callbackURI);
+
 			if (response instanceof AuthenticationErrorResponse) {
 				this.setAuthenticationState(AuthenticationState.LOGGED_OUT);
-				System.out.println("Authentication failed!");
-			} else if (response instanceof AuthenticationSuccessResponse){
-				
-				AuthenticationSuccessResponse successResponse = (AuthenticationSuccessResponse) response;
+				System.err.println("Authentication failed!");
+
+			} else if (response instanceof AuthenticationSuccessResponse successResponse) {
+
+				// --- Extract and set the authorization code -------
 				AuthorizationCode authCode = successResponse.getAuthorizationCode();
 				this.oidcClient.setAuthorizationCode(authCode);
-				
-				if (this.oidcClient.requestToken()==true) {
-					// --- Log in successful ------------------------
+
+				// --- Request the actual tokens --------------------
+				if (this.oidcClient.requestToken()) {
 					this.setAuthenticationState(AuthenticationState.LOGGED_IN);
 					this.storeTokens();
+
 				} else {
-					// --- Log in failed ----------------------------
 					this.setAuthenticationState(AuthenticationState.LOGGED_OUT);
 				}
-				
 			}
-			
-		} catch (ParseException e) {
-			System.err.println("[" + this.getClass().getSimpleName() + "] Error parsing response!");
+
+		} catch (Exception e) {
+			System.err.println("Error processing OIDC callback!");
 			e.printStackTrace();
+			this.setAuthenticationState(AuthenticationState.LOGGED_OUT);
 		}
+
 	}
 	
 	/**
@@ -1023,5 +1040,12 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 		}
 		return refreshToken;
 	}
+	
+//	private AtomicReference<State> getExpectedState() {
+//		if (expectedState==null) {
+//			expectedState = new AtomicReference<State>();
+//		}
+//		return expectedState;
+//	}
 	
 }

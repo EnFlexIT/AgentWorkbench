@@ -5,13 +5,15 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+//import java.net.URI;
+//import java.net.URISyntaxException;
 import java.util.HashMap;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
-import de.enflexit.awb.core.jade.PortChecker;
+//import de.enflexit.awb.core.jade.PortChecker;
 import de.enflexit.oidc.OIDCCallbackListener;
 import de.enflexit.oidc.httpCallback.PropertyContentProvider.FileToProvide;
 
@@ -21,8 +23,8 @@ import de.enflexit.oidc.httpCallback.PropertyContentProvider.FileToProvide;
  */
 public class OIDCCallbackHTTPServer {
 	
-	private static final String URL_PREFIX = "/oauth/callback/";
-	private static final int DEFAULT_PORT = 8888;
+	private static final String CALLBACK_ENDPOINT = "/oauth/callback/";
+//	private static final int DEFAULT_PORT = 8888;
 	
 	private int port;
 	private String callbackEndpoint;
@@ -45,8 +47,8 @@ public class OIDCCallbackHTTPServer {
 	 * @param callbackListener the callback listener
 	 */
 	public OIDCCallbackHTTPServer(int port, String callbackEndpoint, OIDCCallbackListener callbackListener) {
-		this.port = new PortChecker(DEFAULT_PORT).getFreePort();
-		this.callbackEndpoint = URL_PREFIX;
+		this.port = port;
+		this.callbackEndpoint = CALLBACK_ENDPOINT;
 		this.callbackListener = callbackListener;
 	}
 
@@ -63,6 +65,7 @@ public class OIDCCallbackHTTPServer {
 					@Override
 					public void handle(HttpExchange exchange) throws IOException {
 						
+						System.out.println("Received request: " + exchange.getRequestURI());
 						
 						String wholeUrlPath = exchange.getRequestURI().getPath();
 						String filePath;
@@ -70,7 +73,7 @@ public class OIDCCallbackHTTPServer {
 				            filePath = FileToProvide.LOGIN_SUCCESS_HTML.toString();
 				            OIDCCallbackHTTPServer.this.handleCallback(exchange);
 				        } else {
-				        	filePath = wholeUrlPath.substring(URL_PREFIX.length());
+				        	filePath = wholeUrlPath.substring(CALLBACK_ENDPOINT.length());
 				        }
 						
 						File file = PathHandling.getPropertiesPath(true).resolve(filePath).toFile();
@@ -103,6 +106,7 @@ public class OIDCCallbackHTTPServer {
 //				httpServer.createContext(this.callbackEndpoint, new StaticFileHandler("/resources/", "/oauth/callback/", FileToProvide.LOGIN_SUCCESS_HTML.toString()));
 				
 			} catch (IOException e) {
+				System.err.println("Could not start OIDC callback HTTP server on port " + this.port);
 				e.printStackTrace();
 			}
 		}
@@ -175,6 +179,7 @@ public class OIDCCallbackHTTPServer {
 		this.prepareCallbackPage();
 		HttpServer httpServer = OIDCCallbackHTTPServer.this.getHttpServer();
 		if (httpServer!=null) {
+			System.out.println("OIDC Callback Server starting on port: " + this.port);
 			httpServer.start();
 			
 			// --- Wait till the callback has been processed
@@ -226,5 +231,35 @@ public class OIDCCallbackHTTPServer {
 		}
 		return supportedMimeTypes;
 	}
+	
+//	private URI createAbsoluteCallbackURI(HttpExchange exchange) throws URISyntaxException {
+//
+//		URI requestURI = exchange.getRequestURI();
+//
+//		// --- Only accept the configured callback endpoint ---------
+//		if (requestURI.getPath().equals(CALLBACK_ENDPOINT)==false) {
+//			throw new URISyntaxException(requestURI.toString(), "Invalid callback path");
+//		}
+//
+//		// --- Only accept GET requests -----------------------------
+//		if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+//			throw new URISyntaxException(requestURI.toString(), "Invalid HTTP method");
+//		}
+//
+//		// --- Construct the absolute callback URI ------------------
+//		String rawQuery = requestURI.getRawQuery();
+//		if (rawQuery == null || rawQuery.isEmpty()) {
+//			throw new URISyntaxException(requestURI.toString(), "Missing callback parameters");
+//		}
+//		return URI.create(this.getCallbackBaseURL() + "?" + rawQuery);
+//	}
+//
+//	/**
+//	 * Gets the callback base URL.
+//	 * @return the callback base URL
+//	 */
+//	private String getCallbackBaseURL() {
+//		return "http://localhost:" + this.port + CALLBACK_ENDPOINT;
+//	}
 	
 }
