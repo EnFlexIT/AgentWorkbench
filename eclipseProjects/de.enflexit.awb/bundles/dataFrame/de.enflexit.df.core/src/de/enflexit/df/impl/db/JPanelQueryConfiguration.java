@@ -1288,8 +1288,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 			}
 		} else if (evt.getPropertyName().equals(JPanelTableDictionary.REBUILD_STATEMENT_CLICKED)) {
 			
-			System.out.println("EditState: " + this.getEditState());
-			
 			if (this.getEditState()==EditState.NoEditing) {
 				this.createAndSetNewDatabaseQuery();
 			} else {

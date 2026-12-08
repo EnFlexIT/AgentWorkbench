@@ -1,6 +1,6 @@
 package de.enflexit.oidc;
 
-import com.sun.net.httpserver.HttpExchange;
+import java.net.URI;
 
 /**
  * The listener interface for receiving OIDCCallback events.
@@ -19,5 +19,5 @@ public interface OIDCCallbackListener {
 		AUTHENTICATION_SUCCESSFUL, AUTHENTICATION_FAILED
 	}
 	
-	public void callbackReceived(HttpExchange callbackResponse);
+	public void callbackReceived(URI callbackURI);
 }

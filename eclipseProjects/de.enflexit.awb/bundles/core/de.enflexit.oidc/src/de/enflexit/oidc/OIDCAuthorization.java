@@ -13,17 +13,18 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyManagementException;
 import java.security.KeyStoreException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
-//import java.util.concurrent.atomic.AtomicReference;
-//import java.util.concurrent.atomic.AtomicStampedReference;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.swing.JDialog;
@@ -37,14 +38,13 @@ import org.eclipse.equinox.security.storage.StorageException;
 import com.nimbusds.oauth2.sdk.AuthorizationCode;
 import com.nimbusds.oauth2.sdk.ParseException;
 import com.nimbusds.oauth2.sdk.SerializeException;
-//import com.nimbusds.oauth2.sdk.id.State;
+import com.nimbusds.oauth2.sdk.id.State;
 import com.nimbusds.oauth2.sdk.token.AccessToken;
 import com.nimbusds.oauth2.sdk.token.RefreshToken;
 import com.nimbusds.openid.connect.sdk.AuthenticationErrorResponse;
 import com.nimbusds.openid.connect.sdk.AuthenticationResponse;
 import com.nimbusds.openid.connect.sdk.AuthenticationResponseParser;
 import com.nimbusds.openid.connect.sdk.AuthenticationSuccessResponse;
-import com.sun.net.httpserver.HttpExchange;
 
 import de.enflexit.common.swing.WindowSizeAndPostionController;
 import de.enflexit.common.swing.WindowSizeAndPostionController.JDialogPosition;
@@ -111,7 +111,7 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 	
 	private Timer authenticationTimeout;
 	
-//	private AtomicReference<State> expectedState;
+	private AtomicReference<State> expectedState;
 	
 	/**
 	 * Instantiates a new OIDC authorization.
@@ -437,7 +437,9 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 		// --- Prepare the URI for the authentication request -------
 		URI authenticationRequestURI = null;
 		try {
-			authenticationRequestURI = oidcClient.buildAuthorizationCodeRequest(this.getLocalCallbackURL(), showLogin);
+			State state = new State();
+			this.getExpectedState().set(state);
+			authenticationRequestURI = oidcClient.buildAuthorizationCodeRequest(this.getLocalCallbackURL(), state, showLogin);
 		} catch (SerializeException | URISyntaxException e) {
 			System.err.println("[" + this.getClass().getSimpleName() + "] Error building the authentication request URI, please check your settings!");
 			e.printStackTrace();
@@ -884,22 +886,15 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 	 * @see de.enflexit.oidc.OIDCCallbackListener#callbackReceived(com.sun.net.httpserver.HttpExchange)
 	 */
 	@Override
-	public void callbackReceived(HttpExchange exchange) {
+	public void callbackReceived(URI callbackURI) {
 
 		try {
 
 			this.stopAuthenticationTimeout();
 
-			// --- Build absolute callback URI -----------------------
-			URI requestURI = exchange.getRequestURI();
-			String rawQuery = requestURI.getRawQuery();
-			if (rawQuery == null) {
-				throw new ParseException("Missing callback query parameters");
-			}
-			URI callbackURI = URI.create(this.getLocalCallbackURL() + "?" + rawQuery);
-
 			// --- Parse authentication response ---------------------
 			AuthenticationResponse response = AuthenticationResponseParser.parse(callbackURI);
+			this.validateState(response);
 
 			if (response instanceof AuthenticationErrorResponse) {
 				this.setAuthenticationState(AuthenticationState.LOGGED_OUT);
@@ -925,8 +920,9 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 			System.err.println("Error processing OIDC callback!");
 			e.printStackTrace();
 			this.setAuthenticationState(AuthenticationState.LOGGED_OUT);
+		} finally {
+			this.getExpectedState().set(null);
 		}
-
 	}
 	
 	/**
@@ -1041,11 +1037,25 @@ public class OIDCAuthorization implements OIDCCallbackListener {
 		return refreshToken;
 	}
 	
-//	private AtomicReference<State> getExpectedState() {
-//		if (expectedState==null) {
-//			expectedState = new AtomicReference<State>();
-//		}
-//		return expectedState;
-//	}
+	private AtomicReference<State> getExpectedState() {
+		if (expectedState==null) {
+			expectedState = new AtomicReference<State>();
+		}
+		return expectedState;
+	}
+	
+	private void validateState(AuthenticationResponse response) throws SecurityException {
+		State expected = this.getExpectedState().getAndSet(null);
+		State received = response.getState();
+		
+		if (expected == null || received == null) {
+			throw new SecurityException("Missing OIDC state parameter");
+		}
+		
+		boolean matches = MessageDigest.isEqual(expected.getValue().getBytes(StandardCharsets.UTF_8), received.getValue().getBytes(StandardCharsets.UTF_8));
+		if (matches==false) {
+			throw new SecurityException("OIDC state validation failed");
+		}
+	}
 	
 }

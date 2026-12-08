@@ -5,8 +5,9 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
-//import java.net.URI;
-//import java.net.URISyntaxException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -33,7 +34,7 @@ public class OIDCCallbackHTTPServer {
 	
 	private HttpServer httpServer;
 	
-	private boolean stopServer;
+	private volatile boolean stopServer;
 	
 	private PropertyContentProvider propertyContentProvider;
 	
@@ -65,14 +66,19 @@ public class OIDCCallbackHTTPServer {
 					@Override
 					public void handle(HttpExchange exchange) throws IOException {
 						
-						System.out.println("Received request: " + exchange.getRequestURI());
-						
 						String wholeUrlPath = exchange.getRequestURI().getPath();
 						String filePath;
-				        if (wholeUrlPath.endsWith("/")) {
-				            filePath = FileToProvide.LOGIN_SUCCESS_HTML.toString();
-				            OIDCCallbackHTTPServer.this.handleCallback(exchange);
-				        } else {
+						if (wholeUrlPath.endsWith("/")) {
+							URI callbackURI;
+							try {
+								callbackURI = createAbsoluteCallbackURI(exchange);
+							} catch (Exception e) {
+								sendResponse(exchange, 400, "Invalid callback request");
+								return;
+							}
+							filePath = FileToProvide.LOGIN_SUCCESS_HTML.toString();
+							OIDCCallbackHTTPServer.this.handleCallback(callbackURI);
+						} else {
 				        	filePath = wholeUrlPath.substring(CALLBACK_ENDPOINT.length());
 				        }
 						
@@ -95,7 +101,6 @@ public class OIDCCallbackHTTPServer {
 						} else {
 							System.err.println("[" + this.getClass().getSimpleName() + "] File not found!");
 							OIDCCallbackHTTPServer.this.sendFileNotFound(exchange);
-							
 						}
 
 						OIDCCallbackHTTPServer.this.stopServer = true;
@@ -103,14 +108,22 @@ public class OIDCCallbackHTTPServer {
 					
 				});
 				
-//				httpServer.createContext(this.callbackEndpoint, new StaticFileHandler("/resources/", "/oauth/callback/", FileToProvide.LOGIN_SUCCESS_HTML.toString()));
-				
 			} catch (IOException e) {
 				System.err.println("Could not start OIDC callback HTTP server on port " + this.port);
 				e.printStackTrace();
 			}
 		}
 		return httpServer;
+	}
+	
+	private void sendResponse(HttpExchange exchange, int statusCode, String response) throws IOException {
+		byte[] content = response.getBytes(StandardCharsets.UTF_8);
+		exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+		exchange.getResponseHeaders().set("Cache-Control", "no-store");
+		exchange.sendResponseHeaders(statusCode, content.length);
+		try (OutputStream os = exchange.getResponseBody()) {
+			os.write(content);
+		}
 	}
 	
 	private void sendFileNotFound(HttpExchange exchange) throws IOException {
@@ -124,8 +137,8 @@ public class OIDCCallbackHTTPServer {
 		os.close();
 	}
 	
-	private void handleCallback(HttpExchange exchange) {
-		this.callbackListener.callbackReceived(exchange);
+	private void handleCallback(URI callbackURI) {
+		this.callbackListener.callbackReceived(callbackURI);
 	}
 	
 	/**
@@ -179,7 +192,6 @@ public class OIDCCallbackHTTPServer {
 		this.prepareCallbackPage();
 		HttpServer httpServer = OIDCCallbackHTTPServer.this.getHttpServer();
 		if (httpServer!=null) {
-			System.out.println("OIDC Callback Server starting on port: " + this.port);
 			httpServer.start();
 			
 			// --- Wait till the callback has been processed
@@ -232,34 +244,34 @@ public class OIDCCallbackHTTPServer {
 		return supportedMimeTypes;
 	}
 	
-//	private URI createAbsoluteCallbackURI(HttpExchange exchange) throws URISyntaxException {
-//
-//		URI requestURI = exchange.getRequestURI();
-//
-//		// --- Only accept the configured callback endpoint ---------
-//		if (requestURI.getPath().equals(CALLBACK_ENDPOINT)==false) {
-//			throw new URISyntaxException(requestURI.toString(), "Invalid callback path");
-//		}
-//
-//		// --- Only accept GET requests -----------------------------
-//		if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-//			throw new URISyntaxException(requestURI.toString(), "Invalid HTTP method");
-//		}
-//
-//		// --- Construct the absolute callback URI ------------------
-//		String rawQuery = requestURI.getRawQuery();
-//		if (rawQuery == null || rawQuery.isEmpty()) {
-//			throw new URISyntaxException(requestURI.toString(), "Missing callback parameters");
-//		}
-//		return URI.create(this.getCallbackBaseURL() + "?" + rawQuery);
-//	}
-//
-//	/**
-//	 * Gets the callback base URL.
-//	 * @return the callback base URL
-//	 */
-//	private String getCallbackBaseURL() {
-//		return "http://localhost:" + this.port + CALLBACK_ENDPOINT;
-//	}
+	private URI createAbsoluteCallbackURI(HttpExchange exchange) throws URISyntaxException {
+
+		URI requestURI = exchange.getRequestURI();
+
+		// --- Only accept the configured callback endpoint ---------
+		if (requestURI.getPath().equals(CALLBACK_ENDPOINT)==false) {
+			throw new URISyntaxException(requestURI.toString(), "Invalid callback path");
+		}
+
+		// --- Only accept GET requests -----------------------------
+		if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+			throw new URISyntaxException(requestURI.toString(), "Invalid HTTP method");
+		}
+
+		// --- Construct the absolute callback URI ------------------
+		String rawQuery = requestURI.getRawQuery();
+		if (rawQuery == null || rawQuery.isEmpty()) {
+			throw new URISyntaxException(requestURI.toString(), "Missing callback parameters");
+		}
+		return URI.create(this.getCallbackBaseURL() + "?" + rawQuery);
+	}
+
+	/**
+	 * Gets the callback base URL.
+	 * @return the callback base URL
+	 */
+	private String getCallbackBaseURL() {
+		return "http://localhost:" + this.port + CALLBACK_ENDPOINT;
+	}
 	
 }

@@ -446,7 +446,7 @@ public class SimpleOIDCClient {
 	 * @throws SerializeException the serialize exception
 	 * @throws URISyntaxException the URI syntax exception
 	 */
-	public URI buildAuthorizationCodeRequest(String localCallbackURL, boolean showLoginForm) throws SerializeException, URISyntaxException {
+	public URI buildAuthorizationCodeRequest(String localCallbackURL, State state, boolean showLoginForm) throws SerializeException, URISyntaxException {
 		
 		if (state==null) state = new State();
 		if (nonce==null) nonce = new Nonce();
