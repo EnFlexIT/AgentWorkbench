@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import de.enflexit.df.core.dataSources.DefaultDataSource;
+import de.enflexit.df.core.dataSources.integration.DataSourceEvent.DataSourceEventType;
 import de.enflexit.df.core.extension.ColumnDescription;
 import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
@@ -29,6 +30,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 	
 	private int rowSelected = 1;
 
+	private List<DataSourceListener> dataSourceListeners;
 	
 	/**
 	 * Instantiates a new data tree node data source.
@@ -36,6 +38,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 	 */
 	public AbstractDataSourceDTNO(AbstractDataSourceIntegration<DS> dsIntegration) {
 		this.setDataSourceIntegration(dsIntegration);
+		this.loadNextPageAsynchronous();
 	}
 	
 	/**
@@ -191,6 +194,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 			if (this.getPaginationDataLoader()!=null) {
 				this.getPaginationDataLoader().reset();
 			}
+			this.fireDataSourceEvent(new DataSourceEvent(DataSourceEventType.TableReset, this.getAffectedDataObjects()) );
 			this.loadNextPage();
 		} catch (Exception ex) {
 			ex.printStackTrace();
@@ -205,6 +209,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 		if (this.isLoading==false) {
 			
 			this.isLoading = true;
+			this.fireDataSourceEvent( new DataSourceEvent(DataSourceEventType.TableLoadingStarted, this.getAffectedDataObjects()) );
 			new Thread(new Runnable() {
 				@Override
 				public void run() {
@@ -216,7 +221,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 						AbstractDataSourceDTNO.this.isLoading=false;
 					}
 				}
-			}, "DataLoader-" + this.getClass().getSimpleName()).start();
+			}, "DataLoader-" + this.getCaption()).start();
 		}
 	}
 	/**
@@ -229,6 +234,7 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 		// --- Try loading the next page ---------------------------- 
 		Table newPage = this.getPaginationDataLoader().loadNextPage();
 		if (newPage!=null) {
+			newPage.setName(this.getCaption());
 			if (this.getTable()==null) {
 				this.setTable(newPage);
 			} else {	
@@ -243,7 +249,6 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 		// --- Inform about page loading ----------------------------
 		this.informLoaded(this.getTable(), newPage);
 	}
-	
 	/**
 	 * Informs by firing a PropertyChangeEvent using the {@link DataController}.
 	 *
@@ -251,7 +256,13 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 	 * @param newTable the new tablesaw table
 	 */
 	protected void informLoaded(Table oldTable, Table newTable) {
+
+		// --- Fire property change listener of DataController ----------------
 		this.getDataController().firePropertyChange(DataController.DC_DATA_LOADED, AffectedDataObjects.create(this, this.getDataSource(), oldTable), AffectedDataObjects.create(this, this.getDataSource(), newTable));
+
+		// --- Fire listener of this DTNO -------------------------------------
+		this.getDataController().getDataTreeModel().checkPendingDataSourceListener(this);
+		this.fireDataSourceEvent(new DataSourceEvent(DataSourceEventType.TableLoadingFinalized, this.getAffectedDataObjects()) );
 	}
 
 	
@@ -270,4 +281,84 @@ public abstract class AbstractDataSourceDTNO<DS extends DefaultDataSource> exten
 		return rowSelected;
 	}
 
+	
+	// --- From here handling of DataSourceListener
+	/**
+	 * Returns the data source listeners.
+	 * @return the data source listeners
+	 */
+	private List<DataSourceListener> getDataSourceListeners() {
+		if (dataSourceListeners==null) {
+			dataSourceListeners = new ArrayList<>();
+		}
+		return dataSourceListeners;
+	}
+	/**
+	 * Adds the data source listener.
+	 * @param dsListener the DataSourceListener to add
+	 */
+	public void addDataSourceListener(DataSourceListener dsListener) {
+		if (this.getDataSourceListeners().contains(dsListener)==false) {
+			this.getDataSourceListeners().add(dsListener);
+		}
+	}
+	/**
+	 * Adds the list of data source listener.
+	 * @param dsListenerList the DataSourceListener list to add
+	 */
+	public void addDataSourceListener(List<DataSourceListener> dsListenerList) {
+		dsListenerList.forEach(dsListener -> this.addDataSourceListener(dsListener));
+	}
+	/**
+	 * Removes the data source listener.
+	 * @param dsListener the DataSourceListener to remove
+	 */
+	public void removeDataSourceListener(DataSourceListener dsListener) {
+		this.getDataSourceListeners().remove(dsListener);
+	}
+	/**
+	 * Fire data source event.
+	 * @param dsEvent the DataSourceEvent
+	 */
+	private void fireDataSourceEvent(DataSourceEvent dsEvent) {
+		
+		// --- Create list of listener to remove --------------------
+		List<DataSourceListener> listenerToRemove = new ArrayList<>(); 
+		
+		for (DataSourceListener dsListener : this.getDataSourceListeners()) {
+			if (this.fireDataSourceEvent(dsListener, dsEvent)==true) {
+				// --- Remind listener to remove ----------------
+				listenerToRemove.add(dsListener);
+			}
+		}
+
+		// --- Remove the finalized listener ------------------------
+		listenerToRemove.forEach(dsl -> this.removeDataSourceListener(dsl));
+	}
+	/**
+	 * Fire data source event.
+	 *
+	 * @param dsListener the ds listener
+	 * @param dsEvent the ds event
+	 * @return true, if successful
+	 */
+	public boolean fireDataSourceEvent(DataSourceListener dsListener, DataSourceEvent dsEvent) {
+		
+		try {
+			dsListener.onDataSourceEvent(dsEvent);
+			return dsEvent.isFinalizeListener();
+			
+		} catch (Exception ex) {
+			ex.printStackTrace();
+		}
+		return false;
+	}
+	
+	/**
+	 * Returns the affected data objects.
+	 * @return the affected data objects
+	 */
+	public AffectedDataObjects getAffectedDataObjects() {
+		return AffectedDataObjects.create(this.getDataWorkbook(), this.getDataSource(), this.getTable());
+	}
 }

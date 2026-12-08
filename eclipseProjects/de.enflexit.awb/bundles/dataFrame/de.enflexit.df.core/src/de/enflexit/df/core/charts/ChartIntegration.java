@@ -184,6 +184,11 @@ public class ChartIntegration extends JPanel implements DetailViewPanelService, 
 		DataSeries ds = null;
 		
 		switch (pce.getPropertyName()) {
+		case DataController.DC_CLOSED_DATA_WORKBOOK:
+			DataWorkbook wbClosed = adoNew.getDataWorkbook();
+			this.getChartProcessor().removeChartDefinitionList(dataController, wbClosed);
+			break;
+			
 		case DataController.DC_CHART_EDITED_TITLE_OR_LABEL:
 			chart = adoNew.getChart();
 			this.getChartProcessor().updateLabel(this.getDataController(), this.getDataWorkbook(), chart);

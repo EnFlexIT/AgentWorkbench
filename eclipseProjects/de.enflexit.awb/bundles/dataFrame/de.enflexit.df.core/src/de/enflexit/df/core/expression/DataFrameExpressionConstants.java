@@ -18,4 +18,17 @@ public class DataFrameExpressionConstants {
 
 	public static final String DF_EXPRESSION_COLUMN_PREFIX = "COL";
 	
+	
+	
+	/**
+	 * Returns an expression using the specified sUUID.
+	 *
+	 * @param sUUID the short UUID to use
+	 * @return the UUI D expression
+	 */
+	public static String getExpressionOfUUID(String sUUID) {
+		 return DF_EXPRESSION_SHORT_UUID_PREFIX + "('" + sUUID + "')";
+	}
+	
+	
 }

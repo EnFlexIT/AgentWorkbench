@@ -1,7 +1,9 @@
 package de.enflexit.df.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import de.enflexit.df.impl.db.TableColumn;
 import tech.tablesaw.api.DateColumn;
@@ -18,7 +20,7 @@ public class TableHelper {
 	
 	// --------------------------------------------------------------
 	// --- Methods for finding temporal columns in a table ----------
-	
+	// --------------------------------------------------------------
 	/**
 	 * Checks if the provided {@link TableColumn} is a temporal column.
 	 * @param tableColumn the table column
@@ -100,7 +102,12 @@ public class TableHelper {
 		Column<?> temporalColumn = getTemporalColumn(table);
 		return temporalColumn!=null ? temporalColumn.name() : null;
 	}
-	
+	/**
+	 * Returns the temporal columns list.
+	 *
+	 * @param table the table
+	 * @return the temporal columns list
+	 */
 	public static List<Column<?>> getTemporalColumnsList(Table table){
 		ArrayList<Column<?>> temporalColumnsList = new ArrayList<Column<?>>();
 		for (Column<?> tc : table.columns()) {
@@ -110,4 +117,62 @@ public class TableHelper {
 		}
 		return temporalColumnsList;
 	}
+	
+	
+	// --------------------------------------------------------------
+	// --- Methods to select specific columns from a table ----------
+	// --------------------------------------------------------------
+	/**
+	 * Select table columns by index.
+	 *
+	 * @param table the table
+	 * @param colIndexList the column index list
+	 * @return the table
+	 */
+	public static Table selectTableColumnsByIndex(Table table, List<Integer> colIndexList) {
+		int[] indices = colIndexList.stream().mapToInt(Integer::intValue).toArray();;
+		return table.selectColumns(indices);
+	}
+	
+	/**
+	 * Selects columns from the specified table by the specified names.
+	 *
+	 * @param table the table
+	 * @param colNameList the column name list
+	 * @return the table
+	 */
+	public static Table selectTableColumnsByName(Table table, List<String> colNameList) {
+	    
+		if (table==null) return null;
+		
+		String[] resolved = colNameList.stream()
+				.map(name -> table.columnNames().stream()
+					.filter(col -> col.equalsIgnoreCase(name))
+					.findFirst()
+					.orElseThrow(() -> new IllegalArgumentException("Column '" + name + "' not found. Available Columns are: " + table.columnNames())))
+				.distinct()
+				.toArray(String[]::new);
+
+		// --- Check column sizes -------------------------------
+		List<Column<?>> columns = Arrays.stream(resolved).map(table::column).collect(Collectors.toList());
+		int maxSize = columns.stream().mapToInt(Column::size).max().orElse(0);
+		boolean sameSize = columns.stream().allMatch(col -> col.size()==maxSize);
+		if (sameSize==true) {
+			return table.selectColumns(resolved);
+		}
+
+		// --- Different sizes: work on padded copies -----------
+		System.err.println("[" + TableHelper.class.getSimpleName() + "] Columns of table '" + table.name() + "' have different sizes: " + columns.stream().map(col -> col.name() + "=" + col.size()).collect(Collectors.joining(", ")));
+
+		Table result = Table.create(table.name());
+		for (Column<?> col : columns) {
+			Column<?> copy = col.copy();
+			while (copy.size() < maxSize) {
+				copy.appendMissing();
+			}
+			result.addColumns(copy);
+		}
+	    return result;
+	}
+
 }

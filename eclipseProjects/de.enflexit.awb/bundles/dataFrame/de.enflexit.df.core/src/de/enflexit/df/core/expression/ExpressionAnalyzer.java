@@ -1,4 +1,4 @@
-package de.enflexit.df.core.charts;
+package de.enflexit.df.core.expression;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,11 +8,11 @@ import de.enflexit.charts.model.DataSeries;
 import de.enflexit.charts.model.DataSeriesWithReference;
 
 /**
- * The Class ReferenceAnalyzer.
+ * The Class ExpressionAnalyzer.
  *
  * @author Christian Derksen - SOFTEC - ICB - University of Duisburg-Essen
  */
-public class ReferenceAnalyzer {
+public class ExpressionAnalyzer {
 
 	private String reference;
 	private String tableReference;
@@ -22,7 +22,7 @@ public class ReferenceAnalyzer {
 	 * Instantiates a new data series reference.
 	 * @param reference the data series string reference
 	 */
-	public ReferenceAnalyzer(String reference) {
+	public ExpressionAnalyzer(String reference) {
 		this.setReference(reference);
 		this.analyze();
 	}
@@ -74,9 +74,21 @@ public class ReferenceAnalyzer {
 	 * @param dataSeries the data series
 	 * @return the reference analyzer
 	 */
-	public static ReferenceAnalyzer ofDataSeries(DataSeries dataSeries) {
+	public static ExpressionAnalyzer ofDataSeries(DataSeries dataSeries) {
 		if (dataSeries instanceof DataSeriesWithReference dsWRef) {
-			return new ReferenceAnalyzer(dsWRef.getReference());
+			return ExpressionAnalyzer.ofDataSeries(dsWRef.getReference());
+		}
+		return null;
+	}
+	/**
+	 * Of data series.
+	 *
+	 * @param dataSeriesReference the data series reference
+	 * @return the reference analyzer
+	 */
+	public static ExpressionAnalyzer ofDataSeries(String dataSeriesReference) {
+		if (dataSeriesReference!=null && dataSeriesReference.isBlank()==false) {
+			return new ExpressionAnalyzer(dataSeriesReference);
 		}
 		return null;
 	}
