@@ -53,45 +53,46 @@ public class MetricsCalculationConfigurationPanel extends AbstractTransformation
 	private void initialize() {
 		GridBagLayout gridBagLayout = new GridBagLayout();
 		gridBagLayout.columnWidths = new int[]{0, 0, 0};
-		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0};
+		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0};
 		gridBagLayout.columnWeights = new double[]{0.0, 1.0, Double.MIN_VALUE};
-		gridBagLayout.rowWeights = new double[]{1.0, 0.0, 1.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 1.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
 		setLayout(gridBagLayout);
 		GridBagConstraints gbc_jLabelMetrics = new GridBagConstraints();
 		gbc_jLabelMetrics.anchor = GridBagConstraints.NORTHWEST;
-		gbc_jLabelMetrics.insets = new Insets(0, 0, 5, 5);
 		gbc_jLabelMetrics.gridx = 0;
 		gbc_jLabelMetrics.gridy = 0;
 		add(getJLabelMetrics(), gbc_jLabelMetrics);
 		GridBagConstraints gbc_jScrollPaneMetricsList = new GridBagConstraints();
-		gbc_jScrollPaneMetricsList.insets = new Insets(0, 5, 5, 10);
+		gbc_jScrollPaneMetricsList.gridwidth = 2;
+		gbc_jScrollPaneMetricsList.insets = new Insets(5, 0, 0, 0);
 		gbc_jScrollPaneMetricsList.fill = GridBagConstraints.BOTH;
-		gbc_jScrollPaneMetricsList.gridx = 1;
-		gbc_jScrollPaneMetricsList.gridy = 0;
+		gbc_jScrollPaneMetricsList.gridx = 0;
+		gbc_jScrollPaneMetricsList.gridy = 1;
 		add(getJScrollPaneMetricsList(), gbc_jScrollPaneMetricsList);
 		GridBagConstraints gbc_jLabelReferenceColumn = new GridBagConstraints();
 		gbc_jLabelReferenceColumn.anchor = GridBagConstraints.WEST;
-		gbc_jLabelReferenceColumn.insets = new Insets(5, 0, 5, 5);
+		gbc_jLabelReferenceColumn.insets = new Insets(5, 0, 0, 0);
 		gbc_jLabelReferenceColumn.gridx = 0;
-		gbc_jLabelReferenceColumn.gridy = 1;
+		gbc_jLabelReferenceColumn.gridy = 2;
 		add(getJLabelReferenceColumn(), gbc_jLabelReferenceColumn);
 		GridBagConstraints gbc_jComboBoxReferenceColumn = new GridBagConstraints();
-		gbc_jComboBoxReferenceColumn.insets = new Insets(5, 5, 5, 10);
+		gbc_jComboBoxReferenceColumn.insets = new Insets(5, 5, 0, 0);
 		gbc_jComboBoxReferenceColumn.fill = GridBagConstraints.HORIZONTAL;
 		gbc_jComboBoxReferenceColumn.gridx = 1;
-		gbc_jComboBoxReferenceColumn.gridy = 1;
+		gbc_jComboBoxReferenceColumn.gridy = 2;
 		add(getJComboBoxReferenceColumn(), gbc_jComboBoxReferenceColumn);
 		GridBagConstraints gbc_jLabelCompareColumns = new GridBagConstraints();
 		gbc_jLabelCompareColumns.anchor = GridBagConstraints.NORTHWEST;
-		gbc_jLabelCompareColumns.insets = new Insets(5, 0, 0, 5);
+		gbc_jLabelCompareColumns.insets = new Insets(5, 0, 0, 0);
 		gbc_jLabelCompareColumns.gridx = 0;
-		gbc_jLabelCompareColumns.gridy = 2;
+		gbc_jLabelCompareColumns.gridy = 3;
 		add(getJLabelCompareColumns(), gbc_jLabelCompareColumns);
 		GridBagConstraints gbc_jScrollPaneCompareColumnsList = new GridBagConstraints();
-		gbc_jScrollPaneCompareColumnsList.insets = new Insets(5, 5, 0, 10);
+		gbc_jScrollPaneCompareColumnsList.gridwidth = 2;
+		gbc_jScrollPaneCompareColumnsList.insets = new Insets(5, 0, 0, 0);
 		gbc_jScrollPaneCompareColumnsList.fill = GridBagConstraints.BOTH;
-		gbc_jScrollPaneCompareColumnsList.gridx = 1;
-		gbc_jScrollPaneCompareColumnsList.gridy = 2;
+		gbc_jScrollPaneCompareColumnsList.gridx = 0;
+		gbc_jScrollPaneCompareColumnsList.gridy = 4;
 		add(getJScrollPaneCompareColumnsList(), gbc_jScrollPaneCompareColumnsList);
 	}
 
@@ -118,7 +119,7 @@ public class MetricsCalculationConfigurationPanel extends AbstractTransformation
 	private JScrollPane getJScrollPaneMetricsList() {
 		if (jScrollPaneMetricsList == null) {
 			jScrollPaneMetricsList = new JScrollPane();
-			getJScrollPaneMetricsList().setViewportView(this.getMetricsList());
+			jScrollPaneMetricsList.setViewportView(getMetricsList());
 		}
 		return jScrollPaneMetricsList;
 	}

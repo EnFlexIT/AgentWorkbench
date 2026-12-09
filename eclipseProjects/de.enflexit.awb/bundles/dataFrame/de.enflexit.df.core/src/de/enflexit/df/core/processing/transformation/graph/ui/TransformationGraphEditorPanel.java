@@ -745,7 +745,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	private void showNodeDetails(DataTableNode node) {
 		if (this.getTableForNode(node)!=null) {
 			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setRightComponent(TransformationGraphEditorPanel.this.getTableDetailsViewPanel(node));
-			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.67);
+			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.75);
 		} else {
 			System.err.println("[" + this.getClass().getSimpleName() + "] No table to visualize!");
 			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(1.0);
@@ -767,7 +767,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			}
 		}
 		TransformationGraphEditorPanel.this.getJSplitPaneMainView().setRightComponent(TransformationGraphEditorPanel.this.getTransformationPanel());
-		TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.6);
+		TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.8);
 	}
 	
 	// --------------------------------------------------------------

@@ -8,6 +8,7 @@ import de.enflexit.common.properties.Properties;
 import de.enflexit.df.core.processing.transformation.DataTransformationService;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.processing.transformation.join.DataTransformationJoinTables;
+import de.enflexit.df.core.processing.transformation.join.DataTransformationJoinTables.InterpolationMode;
 import de.enflexit.df.core.processing.transformation.ui.AbstractTransformationParameterConfigurationPanel;
 import de.enflexit.df.core.processing.transformation.ui.DataTransformationConfigurationPanel;
 import tech.tablesaw.columns.Column;
@@ -53,6 +54,8 @@ public class JoinTablesConfigurationPanel extends AbstractTransformationParamete
 	private JoinConfigurationTableModel tableSelectionModel;
 	private JLabel jLabelJoinType;
 	private JComboBox<JoinType> jComboBoxJoinType;
+	private JLabel jLabelInterpolationMode;
+	private JComboBox<InterpolationMode> jComboBoxInterpolationMode;
 
 	/**
 	 * Instantiates a new j panel join columns selection.
@@ -65,12 +68,12 @@ public class JoinTablesConfigurationPanel extends AbstractTransformationParamete
 	private void initialize() {
 		GridBagLayout gridBagLayout = new GridBagLayout();
 		gridBagLayout.columnWidths = new int[]{0, 0, 0, 0};
-		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0};
-		gridBagLayout.columnWeights = new double[]{0.0, 0.0, 1.0, Double.MIN_VALUE};
-		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 1.0, Double.MIN_VALUE};
+		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0};
+		gridBagLayout.columnWeights = new double[]{0.0, 1.0, 1.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
 		setLayout(gridBagLayout);
 		GridBagConstraints gbc_jLabelJoinType = new GridBagConstraints();
-		gbc_jLabelJoinType.anchor = GridBagConstraints.EAST;
+		gbc_jLabelJoinType.anchor = GridBagConstraints.WEST;
 		gbc_jLabelJoinType.insets = new Insets(0, 0, 5, 5);
 		gbc_jLabelJoinType.gridx = 0;
 		gbc_jLabelJoinType.gridy = 0;
@@ -81,24 +84,36 @@ public class JoinTablesConfigurationPanel extends AbstractTransformationParamete
 		gbc_jComboBoxJoinType.gridx = 1;
 		gbc_jComboBoxJoinType.gridy = 0;
 		add(getJComboBoxJoinType(), gbc_jComboBoxJoinType);
+		GridBagConstraints gbc_jLabelInterpolationMode = new GridBagConstraints();
+		gbc_jLabelInterpolationMode.anchor = GridBagConstraints.EAST;
+		gbc_jLabelInterpolationMode.insets = new Insets(0, 0, 5, 5);
+		gbc_jLabelInterpolationMode.gridx = 0;
+		gbc_jLabelInterpolationMode.gridy = 1;
+		add(getJLabelInterpolationMode(), gbc_jLabelInterpolationMode);
+		GridBagConstraints gbc_jComboBoxInterpolationMode = new GridBagConstraints();
+		gbc_jComboBoxInterpolationMode.insets = new Insets(0, 0, 5, 5);
+		gbc_jComboBoxInterpolationMode.fill = GridBagConstraints.HORIZONTAL;
+		gbc_jComboBoxInterpolationMode.gridx = 1;
+		gbc_jComboBoxInterpolationMode.gridy = 1;
+		add(getJComboBoxInterpolationMode(), gbc_jComboBoxInterpolationMode);
 		GridBagConstraints gbc_jLabelHeader = new GridBagConstraints();
+		gbc_jLabelHeader.anchor = GridBagConstraints.WEST;
 		gbc_jLabelHeader.gridwidth = 2;
 		gbc_jLabelHeader.insets = new Insets(0, 0, 5, 5);
 		gbc_jLabelHeader.gridx = 0;
-		gbc_jLabelHeader.gridy = 1;
+		gbc_jLabelHeader.gridy = 2;
 		add(getJLabelHeader(), gbc_jLabelHeader);
 		GridBagConstraints gbc_jButtonVerify = new GridBagConstraints();
 		gbc_jButtonVerify.anchor = GridBagConstraints.EAST;
 		gbc_jButtonVerify.insets = new Insets(0, 0, 5, 0);
 		gbc_jButtonVerify.gridx = 2;
-		gbc_jButtonVerify.gridy = 1;
+		gbc_jButtonVerify.gridy = 2;
 		add(getJButtonVerify(), gbc_jButtonVerify);
 		GridBagConstraints gbc_jScrollPaneSelectionTable = new GridBagConstraints();
 		gbc_jScrollPaneSelectionTable.gridwidth = 3;
-		gbc_jScrollPaneSelectionTable.insets = new Insets(0, 0, 0, 5);
 		gbc_jScrollPaneSelectionTable.fill = GridBagConstraints.BOTH;
 		gbc_jScrollPaneSelectionTable.gridx = 0;
-		gbc_jScrollPaneSelectionTable.gridy = 2;
+		gbc_jScrollPaneSelectionTable.gridy = 3;
 		add(getJScrollPaneSelectionTable(), gbc_jScrollPaneSelectionTable);
 	}
 	
@@ -116,6 +131,21 @@ public class JoinTablesConfigurationPanel extends AbstractTransformationParamete
 			jComboBoxJoinType.setModel(new DefaultComboBoxModel<JoinType>(JoinType.values()));
 		}
 		return jComboBoxJoinType;
+	}
+	private JLabel getJLabelInterpolationMode() {
+		if (jLabelInterpolationMode == null) {
+			jLabelInterpolationMode = new JLabel("Interpolation Mode");
+			jLabelInterpolationMode.setFont(new Font("Dialog", Font.PLAIN, 12));
+		}
+		return jLabelInterpolationMode;
+	}
+	private JComboBox<InterpolationMode> getJComboBoxInterpolationMode() {
+		if (jComboBoxInterpolationMode == null) {
+			jComboBoxInterpolationMode = new JComboBox<>();
+			jComboBoxInterpolationMode.setFont(new Font("Dialog", Font.PLAIN, 12));
+			jComboBoxInterpolationMode.setModel(new DefaultComboBoxModel<InterpolationMode>(InterpolationMode.values()));
+		}
+		return jComboBoxInterpolationMode;
 	}
 	private JLabel getJLabelHeader() {
 		if (jLabelHeader == null) {

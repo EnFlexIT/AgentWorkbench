@@ -16,6 +16,7 @@ import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import tech.tablesaw.api.Table;
 import tech.tablesaw.columns.Column;
 
+import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
 import java.awt.Font;
@@ -60,6 +61,7 @@ public class TableColumnSelectionPanel extends AbstractTransformationParameterCo
 	private JScrollPane getJScrollPaneSelectionList() {
 		if (jScrollPaneSelectionList == null) {
 			jScrollPaneSelectionList = new JScrollPane();
+			jScrollPaneSelectionList.setBorder(BorderFactory.createEmptyBorder(5, 0, 0, 0));
 			jScrollPaneSelectionList.setViewportView(getJListColumnSelection());
 		}
 		return jScrollPaneSelectionList;

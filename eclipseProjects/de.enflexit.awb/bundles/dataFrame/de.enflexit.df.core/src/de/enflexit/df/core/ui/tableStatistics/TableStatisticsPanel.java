@@ -136,21 +136,20 @@ public class TableStatisticsPanel extends JPanel {
 				continue;
 			}
 
-			// --- Read the aggregated values
+			// --- Read the aggregated values -------------
 			for (Column<?> statisticColumn : summary.columns()) {
 
 				String label = statisticColumn.name();
 
-				// Remove the original column name appended by TableSaw
+				// --- Remove the original column name appended by TableSaw
 				String suffix = " [" + columnName + "]";
 				if (label.endsWith(suffix)) {
 					label = label.substring(0, label.length() - suffix.length());
 				}
 
+				// --- Label adjustments and value formatting -------
 				label = adjustStatisticName(label);
-
 				String value = this.formatStatisticValue(column, statisticColumn.getString(0));
-
 				statistics.computeIfAbsent(label, key -> new LinkedHashMap<>()).put(columnName, value);
 			}
 		}
@@ -299,6 +298,12 @@ public class TableStatisticsPanel extends JPanel {
 		};
 	}
 	
+	/**
+	 * Formats the provided statistic value according to its type.
+	 * @param column the column
+	 * @param value the value
+	 * @return the string
+	 */
 	private String formatStatisticValue(Column<?> column, String value) {
 
 		if (value == null || value.isBlank()) {

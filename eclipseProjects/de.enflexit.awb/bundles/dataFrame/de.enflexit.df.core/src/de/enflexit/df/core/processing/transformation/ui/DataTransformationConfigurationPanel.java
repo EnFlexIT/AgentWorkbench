@@ -64,7 +64,6 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	private JComboBox<DataTransformationService> jComboBoxSelectTransformation;
 	private DefaultComboBoxModel<DataTransformationService> dataTransformationComboBoxModel;
 	private JLabel jLabelInputTables;
-	private JLabel jLabelParameters;
 	private JScrollPane jScrollPaneTablesList;
 	private JList<DataTableNode> tableNodesList;
 	
@@ -72,6 +71,7 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	private RadioButtonList<DataTableNode> tableNodesRadioButtonList;
 	private DefaultListModel<DataTableNode> tableNodesListModel;
 	
+	private GridBagConstraints gbcParametersConfiguraitonPanel;
 	private JPanel parametersConfigurationPanel;
 	
 	private TransformationGraphEditorPanel parentEditorPanel;
@@ -109,9 +109,9 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	private void initialize() {
 		GridBagLayout gridBagLayout = new GridBagLayout();
 		gridBagLayout.columnWidths = new int[]{0, 0, 0};
-		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0};
+		gridBagLayout.rowHeights = new int[]{0, 0, 0, 0, 0, 0, 0};
 		gridBagLayout.columnWeights = new double[]{0.0, 1.0, Double.MIN_VALUE};
-		gridBagLayout.rowWeights = new double[]{0.0, 0.3, 0.0, 0.7, 0.0, Double.MIN_VALUE};
+		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 1.0, 0.0, 1.0, 0.0, Double.MIN_VALUE};
 		setLayout(gridBagLayout);
 		GridBagConstraints gbc_jLabelSelectTransformation = new GridBagConstraints();
 		gbc_jLabelSelectTransformation.anchor = GridBagConstraints.WEST;
@@ -132,40 +132,30 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		gbc_jLabelInputTables.gridy = 1;
 		add(getJLabelInputTables(), gbc_jLabelInputTables);
 		GridBagConstraints gbc_jScrollPaneTablesList = new GridBagConstraints();
+		gbc_jScrollPaneTablesList.gridwidth = 2;
 		gbc_jScrollPaneTablesList.insets = new Insets(5, 5, 5, 10);
 		gbc_jScrollPaneTablesList.fill = GridBagConstraints.BOTH;
-		gbc_jScrollPaneTablesList.gridx = 1;
-		gbc_jScrollPaneTablesList.gridy = 1;
+		gbc_jScrollPaneTablesList.gridx = 0;
+		gbc_jScrollPaneTablesList.gridy = 2;
 		add(getJScrollPaneTablesList(), gbc_jScrollPaneTablesList);
 		GridBagConstraints gbc_jLabelResultTableName = new GridBagConstraints();
 		gbc_jLabelResultTableName.anchor = GridBagConstraints.WEST;
 		gbc_jLabelResultTableName.insets = new Insets(5, 5, 5, 5);
 		gbc_jLabelResultTableName.gridx = 0;
-		gbc_jLabelResultTableName.gridy = 2;
+		gbc_jLabelResultTableName.gridy = 3;
 		add(getJLabelResultTableName(), gbc_jLabelResultTableName);
 		GridBagConstraints gbc_jTextFieldResultTableName = new GridBagConstraints();
 		gbc_jTextFieldResultTableName.insets = new Insets(5, 5, 5, 10);
 		gbc_jTextFieldResultTableName.fill = GridBagConstraints.HORIZONTAL;
 		gbc_jTextFieldResultTableName.gridx = 1;
-		gbc_jTextFieldResultTableName.gridy = 2;
+		gbc_jTextFieldResultTableName.gridy = 3;
 		add(getJTextFieldResultTableName(), gbc_jTextFieldResultTableName);
-		GridBagConstraints gbc_jLabelParameters = new GridBagConstraints();
-		gbc_jLabelParameters.anchor = GridBagConstraints.NORTHWEST;
-		gbc_jLabelParameters.insets = new Insets(5, 5, 5, 5);
-		gbc_jLabelParameters.gridx = 0;
-		gbc_jLabelParameters.gridy = 3;
-		add(getJLabelParameters(), gbc_jLabelParameters);
-		GridBagConstraints gbc_jScrollPaneParametersTable = new GridBagConstraints();
-		gbc_jScrollPaneParametersTable.insets = new Insets(5, 5, 5, 10);
-		gbc_jScrollPaneParametersTable.fill = GridBagConstraints.BOTH;
-		gbc_jScrollPaneParametersTable.gridx = 1;
-		gbc_jScrollPaneParametersTable.gridy = 3;
-		add(this.getParametersConfigurationPanel(), gbc_jScrollPaneParametersTable);
+		add(this.getParametersConfigurationPanel(), this.getGbcParametersConfiguraitonPanel());
 		GridBagConstraints gbc_jPanelButtons = new GridBagConstraints();
 		gbc_jPanelButtons.gridwidth = 2;
 		gbc_jPanelButtons.fill = GridBagConstraints.BOTH;
 		gbc_jPanelButtons.gridx = 0;
-		gbc_jPanelButtons.gridy = 4;
+		gbc_jPanelButtons.gridy = 5;
 		add(getJPanelButtons(), gbc_jPanelButtons);
 	}
 
@@ -200,13 +190,6 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 			jLabelInputTables.setFont(new Font("Dialog", Font.BOLD, 12));
 		}
 		return jLabelInputTables;
-	}
-	private JLabel getJLabelParameters() {
-		if (jLabelParameters == null) {
-			jLabelParameters = new JLabel("Specify Parameters");
-			jLabelParameters.setFont(new Font("Dialog", Font.BOLD, 12));
-		}
-		return jLabelParameters;
 	}
 	private JScrollPane getJScrollPaneTablesList() {
 		if (jScrollPaneTablesList == null) {
@@ -353,6 +336,18 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		return jTextFieldResultTableName;
 	}
 
+	private GridBagConstraints getGbcParametersConfiguraitonPanel() {
+		if (gbcParametersConfiguraitonPanel==null) {
+			gbcParametersConfiguraitonPanel = new GridBagConstraints();
+			gbcParametersConfiguraitonPanel.gridwidth = 2;
+			gbcParametersConfiguraitonPanel.insets = new Insets(5, 5, 5, 10);
+			gbcParametersConfiguraitonPanel.fill = GridBagConstraints.BOTH;
+			gbcParametersConfiguraitonPanel.gridx = 0;
+			gbcParametersConfiguraitonPanel.gridy = 4;
+		}
+		return gbcParametersConfiguraitonPanel;
+	}
+	
 	private JPanel getParametersConfigurationPanel() {
 		if (parametersConfigurationPanel==null) {
 			parametersConfigurationPanel = new JPanel();
@@ -374,12 +369,7 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		this.parametersConfigurationPanel = paramConfigPanel;
 		
 		// --- Put into the right position in the layout
-		GridBagConstraints gbc_paramsConfigPanel = new GridBagConstraints();
-		gbc_paramsConfigPanel.insets = new Insets(5, 5, 0, 10);
-		gbc_paramsConfigPanel.fill = GridBagConstraints.BOTH;
-		gbc_paramsConfigPanel.gridx = 1;
-		gbc_paramsConfigPanel.gridy = 3;
-		this.add(this.parametersConfigurationPanel, gbc_paramsConfigPanel);
+		this.add(this.parametersConfigurationPanel, this.getGbcParametersConfiguraitonPanel());
 		this.getPropertyChangeSupport().addPropertyChangeListener(paramConfigPanel);
 		this.revalidate();
 		this.repaint();
@@ -580,7 +570,7 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	@Override
 	public void selectionChanged(CheckBoxListSelectionEvent<DataTableNode> selectionEvent) {
 		
-		if (selectionEvent.getSource()==this.getTableNodesList()) {
+		if (selectionEvent.getSource()==this.getTableNodesList() && selectionEvent.isBulkChange()==false) {
 			if (selectionEvent.isSelected()==true) {
 				this.getPropertyChangeSupport().firePropertyChange(EVENT_ID_TABLE_ADDED, null, selectionEvent.getItem());
 			} else {

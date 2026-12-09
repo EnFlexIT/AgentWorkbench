@@ -32,8 +32,8 @@ public class DataTransformationCalculateMetrics extends AbstractDataTransformati
 	 */
 	@Override
 	public String getLabelText() {
-//		return "Metrics";
-		return "";
+		return "Metrics";
+//		return "";
 	}
 
 	/* (non-Javadoc)

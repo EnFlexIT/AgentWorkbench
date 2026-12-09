@@ -71,7 +71,6 @@ public class DataTransformationJoinTables extends AbstractDataTransformation {
 			int endIndex = joinColumnDefinition.endsWith("]") ? joinColumnDefinition.length()-1 : joinColumnDefinition.length();
 			String[] tableAndColumn = joinColumnDefinition.substring(startIndex, endIndex).split(":");
 			
-			//TODO convert UUID to expression
 			Table table = graphController.getDataTableByUUID(tableAndColumn[0]);
 			
 			if (table!=null) {
