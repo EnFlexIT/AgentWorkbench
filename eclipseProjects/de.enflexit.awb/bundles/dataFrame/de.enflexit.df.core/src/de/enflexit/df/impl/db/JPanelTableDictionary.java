@@ -270,6 +270,7 @@ public class JPanelTableDictionary extends JPanel {
 				jTableColumns.setFillsViewportHeight(true);
 				jTableColumns.setFont(new Font("Dialog", Font.PLAIN, 12));
 				
+				jTableColumns.getTableHeader().setReorderingAllowed(false);
 				jTableColumns.setRowSorter(this.getTableRowSorter());
 				
 				// --- Define the column widths -------------------------
@@ -629,8 +630,9 @@ public class JPanelTableDictionary extends JPanel {
 	 */
 	private void setAllColumnsSelected(boolean selected) {
 		this.pauseListener = true;
-		for (int i=0; i<this.getTableModelTableColumns().getRowCount(); i++) {
-			this.getTableModelTableColumns().setValueAt(selected, i, COLUMN_INDEX_COLUMN_SELECTED);
+		for (int viewRow=0; viewRow<this.getJTableColumns().getRowCount(); viewRow++) {
+			int modelRow = this.getJTableColumns().convertRowIndexToModel(viewRow);
+			this.getTableModelTableColumns().setValueAt(selected, modelRow, COLUMN_INDEX_COLUMN_SELECTED);
 		}
 		this.pauseListener = false;
 	}
