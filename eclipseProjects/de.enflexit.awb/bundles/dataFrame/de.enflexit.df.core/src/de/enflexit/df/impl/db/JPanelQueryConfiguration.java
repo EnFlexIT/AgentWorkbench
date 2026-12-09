@@ -747,6 +747,7 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private JScrollPane getJScrollPaneSqlSatement() {
 		if (jScrollPaneSqlSatement == null) {
 			jScrollPaneSqlSatement = new JScrollPane();
+			jScrollPaneSqlSatement.setPreferredSize(new Dimension(200, 78));
 			jScrollPaneSqlSatement.setViewportView(this.getJTextAreaSqlStatement());
 		}
 		return jScrollPaneSqlSatement;
@@ -754,7 +755,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private JTextArea getJTextAreaSqlStatement() {
 		if (jTextAreaSqlStatement == null) {
 			jTextAreaSqlStatement = new JTextArea();
-			jTextAreaSqlStatement.setPreferredSize(new Dimension(200, 78));
 			jTextAreaSqlStatement.setFont(new Font("Monospaced", Font.PLAIN, 12));
 			jTextAreaSqlStatement.getDocument().addDocumentListener(this.getDocumentListenerForEditState());
 			jTextAreaSqlStatement.setLineWrap(true);
@@ -772,6 +772,7 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 	private JScrollPane getJScrollPaneSqlCheckResult() {
 		if (jScrollPaneSqlCheckResult == null) {
 			jScrollPaneSqlCheckResult = new JScrollPane();
+			jScrollPaneSqlCheckResult.setPreferredSize(new Dimension(200, 78));
 			jScrollPaneSqlCheckResult.setViewportView(this.getJTextAreaSqlCheckResult());
 		}
 		return jScrollPaneSqlCheckResult;
@@ -780,7 +781,6 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		if (jTextAreaSqlCheckResult == null) {
 			jTextAreaSqlCheckResult = new JTextArea();
 			jTextAreaSqlCheckResult.setEditable(false);
-			jTextAreaSqlCheckResult.setPreferredSize(new Dimension(200, 78));
 			jTextAreaSqlCheckResult.setFont(new Font("Monospaced", Font.PLAIN, 12));
 			jTextAreaSqlCheckResult.setLineWrap(true);
 			jTextAreaSqlCheckResult.setWrapStyleWord(true);
