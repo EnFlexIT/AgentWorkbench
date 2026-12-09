@@ -16,7 +16,6 @@ import javax.swing.SwingConstants;
 import de.enflexit.df.core.model.TablesawTableModel;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.ui.DateTimeTableCellRenderer;
-import de.enflexit.df.core.ui.JTableHelper;
 
 /**
  * This class combines a table view and an optional chart view of the table data.
@@ -142,7 +141,6 @@ public class TablePreviewPanel extends JPanel {
 		TablesawTableModel tableModel = new TablesawTableModel(dataTableNode.getDataTable());
 		this.getJTableData().setModel(tableModel);
 		this.getJLabelHeader().setText(dataTableNode.getLongText() + " (" + tableModel.getRowCount() + " rows)");
-		JTableHelper.autoResizeColumns(this.getJTableData());
 	}
 	
 	/**

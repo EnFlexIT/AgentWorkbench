@@ -219,8 +219,9 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	private JSplitPane getJSplitPaneMainView() {
 		if (jSplitPaneMainView == null) {
 			jSplitPaneMainView = new JSplitPane();
+			
 			jSplitPaneMainView.setLeftComponent(this.getJPanelGraph());
-			jSplitPaneMainView.setRightComponent(new JPanel());
+			jSplitPaneMainView.setRightComponent(null);
 		}
 		return jSplitPaneMainView;
 	}

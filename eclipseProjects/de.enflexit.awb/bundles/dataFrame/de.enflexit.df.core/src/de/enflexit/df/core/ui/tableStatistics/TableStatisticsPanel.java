@@ -141,10 +141,10 @@ public class TableStatisticsPanel extends JPanel {
 
 				String label = statisticColumn.name();
 
-				// Remove the source column suffix (e.g. "Mean [Temperature]" -> "Mean")
-				int suffixIndex = label.lastIndexOf(" [");
-				if (suffixIndex >= 0) {
-					label = label.substring(0, suffixIndex);
+				// Remove the original column name appended by TableSaw
+				String suffix = " [" + columnName + "]";
+				if (label.endsWith(suffix)) {
+					label = label.substring(0, label.length() - suffix.length());
 				}
 
 				label = adjustStatisticName(label);
