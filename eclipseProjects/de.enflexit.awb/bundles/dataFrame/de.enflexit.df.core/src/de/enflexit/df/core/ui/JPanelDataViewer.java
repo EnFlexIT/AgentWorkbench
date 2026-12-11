@@ -1,11 +1,17 @@
 package de.enflexit.df.core.ui;
 
 import java.awt.BorderLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.JToolBar;
+import javax.swing.Timer;
 
+import de.enflexit.df.core.DataFramePreferences;
 import de.enflexit.df.core.model.DataController;
 
 /**
@@ -15,6 +21,8 @@ import de.enflexit.df.core.model.DataController;
  */
 public class JPanelDataViewer extends JPanel {
 	
+	private static final String DIVIDER_POSITION = "JPANEL_DATA_VIEWER_DIVIDER_POSITION"; 
+	
 	private static final long serialVersionUID = 112966832470901946L;
 
 	private DataController dataController;
@@ -22,6 +30,8 @@ public class JPanelDataViewer extends JPanel {
 	private JToolBarData jToolBarData;
 	
 	private JSplitPane jSplitPaneData;
+	private Timer seperatorPositionTimer;
+	
 	private JPanelNavigation jPanelNavigation;
 	private JPanelTreeNodeView jPanelTreeNodeView;
 	
@@ -78,12 +88,35 @@ public class JPanelDataViewer extends JPanel {
 			jSplitPaneData.setOneTouchExpandable(true);
 			jSplitPaneData.setDividerSize(5);
 			jSplitPaneData.setResizeWeight(0.15);
-			
+			jSplitPaneData.setDividerLocation(DataFramePreferences.getInstance().getInt(DIVIDER_POSITION, 350));
 			jSplitPaneData.setLeftComponent(this.getJPanelNavigation());
 			jSplitPaneData.setRightComponent(this.getJPanelTreeNodeView());
+			jSplitPaneData.addPropertyChangeListener(new PropertyChangeListener() {
+				@Override
+				public void propertyChange(PropertyChangeEvent evt) {
+					if (evt.getPropertyName().equals(JSplitPane.DIVIDER_LOCATION_PROPERTY)==true) {
+						JPanelDataViewer.this.getSeperatorPositionTimer().restart();
+					}
+				}
+			});
+			
 		}
 		return jSplitPaneData;
 	}
+	
+	private Timer getSeperatorPositionTimer() {
+		if (seperatorPositionTimer==null) {
+			seperatorPositionTimer = new Timer(500, new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent ae) {
+					int dPos = JPanelDataViewer.this.getJSplitPaneData().getDividerLocation();
+					DataFramePreferences.getInstance().putInt(DIVIDER_POSITION, dPos);
+				}
+			});
+		}
+		return seperatorPositionTimer;
+	}
+	
 	private JPanelNavigation getJPanelNavigation() {
 		if (jPanelNavigation == null) {
 			jPanelNavigation = new JPanelNavigation(this.getDataController());

@@ -25,6 +25,7 @@ import org.jfree.chart.renderer.category.BarRenderer;
 import org.jfree.chart.renderer.category.StandardBarPainter;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.chart.swing.ChartPanel;
+import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.general.DefaultPieDataset;
 import org.jfree.data.general.PieDataset;
@@ -297,7 +298,9 @@ public class ChartProcessor {
 		
 		JFreeChart jfChart = null;
 		if (chart instanceof BarChart barChart) {
-			jfChart = ChartFactory.createBarChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), this.createCategoryDataset(), PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
+			CategoryDataset<String, ?> categoryDataset = this.createCategoryDataset();
+			
+			jfChart = ChartFactory.createBarChart(chart.getTitle(), chart.getxAxisLabel(), chart.getyAxisLabel(), categoryDataset, PlotOrientation.VERTICAL, chart.getShowLegend(), true, false);
 			this.configureCategoryPlot(jfChart);
 			
 		} else if (chart instanceof PieChart pieChart) {
@@ -343,7 +346,7 @@ public class ChartProcessor {
 	 * Creates the category dataset.
 	 * @return the default category dataset
 	 */
-	private DefaultCategoryDataset<?, ?> createCategoryDataset() {
+	private DefaultCategoryDataset<String, ?> createCategoryDataset() {
 		
 		DefaultCategoryDataset<String, String> catData = new DefaultCategoryDataset<>();
 		// --- Fill with test data ? ----------------------
