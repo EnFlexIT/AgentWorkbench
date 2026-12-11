@@ -126,8 +126,6 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 	private DataViewConfiguration currentDataViewConfiguration;
 	private DataViewConfiguration lastDataViewConfiguration;
 	
-	private DetailView currentDetailView;
-	
 	
 	/**
 	 * Instantiates a new JPanelTreeNodeView.
@@ -477,10 +475,10 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			int noOfTabs = 1; // --- Just as a documentation of the idea ------
 			if (noOfTabs>1) {
 				jPanelDetailView.add(this.getJTabbedPaneDetailView(), BorderLayout.CENTER);
-				this.currentDetailView = DetailView.MultipleComponentsView;
+				//this.currentDetailView = DetailView.MultipleComponentsView;
 			} else {
 				jPanelDetailView.add(this.getJScrollPaneData(), BorderLayout.CENTER);
-				this.currentDetailView = DetailView.SingleComponentView;
+				//this.currentDetailView = DetailView.SingleComponentView;
 			}
 		}
 		return jPanelDetailView;
@@ -494,7 +492,6 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		if (jTabbedPaneDetailView==null) {
 			jTabbedPaneDetailView = new JTabbedPane();
 			jTabbedPaneDetailView.setTabPlacement(JTabbedPane.BOTTOM);
-			jTabbedPaneDetailView.addTab(TAB_DATA, this.getJScrollPaneData());
 		}
 		return jTabbedPaneDetailView;
 	}
@@ -520,30 +517,29 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		// --- Adjust view as required ------------------------------
 		if (detailViewTabComponentList==null || detailViewTabComponentList.size()==0) {
 			// --- Single component view required -------------------
-			if (this.currentDetailView==DetailView.MultipleComponentsView) {
-				this.getJPanelDetailView().remove(this.getJTabbedPaneDetailView());
+			if (this.getJScrollPaneData().getParent()!=this.getJPanelDetailView()) {
+				this.getJPanelDetailView().removeAll();
 				this.getJPanelDetailView().add(this.getJScrollPaneData(), BorderLayout.CENTER);
+				this.getJScrollPaneData().setVisible(true);
 				isRequiredRepaint = true;
 			}
-			this.currentDetailView = DetailView.SingleComponentView;
 			
 		} else {
 			// --- Multiple component view --------------------------
-			if (this.currentDetailView==DetailView.SingleComponentView) {
-				this.getJPanelDetailView().remove(this.getJScrollPaneData());
+			if (this.getJTabbedPaneDetailView().getParent()!=this.getJPanelDetailView()) {
+				this.getJPanelDetailView().removeAll();
 				this.getJPanelDetailView().add(this.getJTabbedPaneDetailView(), BorderLayout.CENTER);
 				isRequiredRepaint = true;
 			}
 			
 			// --- Update tab list of detail view -------------------
 			this.updateDetailViewTabComponent(detailViewTabComponentList, uiDetail!=this.getJPanelDataless());
-			this.currentDetailView = DetailView.MultipleComponentsView;
 		}
 		
 		// ----------------------------------------------------------
 		// --- Repaint UI, if required ------------------------------
 		if (isRequiredRepaint==true) {
-			this.getJPanelDetailView().validate();
+			this.getJPanelDetailView().revalidate();
 			this.getJPanelDetailView().repaint();
 		}
 		
@@ -617,14 +613,11 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		}
 		
 		// --- Add the component to use -----------------------------
-		if (componentToUse!=null) {
-			if (this.getJTabbedPaneDetailView().getTabCount()-1 < targetTabIndex ) {
+		if (componentToUse != null) {
+			if (this.getJTabbedPaneDetailView().getTabCount()-1 < targetTabIndex) {
 				this.getJTabbedPaneDetailView().addTab(title, componentToUse);
-			} else {
-				this.getJTabbedPaneDetailView().setTitleAt(targetTabIndex, title);
-				if (this.getJTabbedPaneDetailView().getComponentAt(targetTabIndex)!=componentToUse) {
-					this.getJTabbedPaneDetailView().setComponentAt(targetTabIndex, componentToUse);
-				}
+			} else if (this.getJTabbedPaneDetailView().getComponentAt(targetTabIndex)!=componentToUse) {
+				this.getJTabbedPaneDetailView().insertTab(title, null, componentToUse, null, targetTabIndex);
 			}
 		}
 	}
