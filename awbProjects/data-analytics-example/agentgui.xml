@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <project>
     <projectName>Data Analytics Example</projectName>
-    <projectStartTab>2</projectStartTab>
+    <projectStartTab>1</projectStartTab>
     <projectView>User</projectView>
     <projectTreeVisible>false</projectTreeVisible>
     <projectTabHeaderVisible>false</projectTabHeaderVisible>
