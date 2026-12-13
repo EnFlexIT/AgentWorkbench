@@ -1336,8 +1336,10 @@ public class JPanelQueryConfiguration extends JPanel implements ActionListener, 
 		String selectStatement = this.createNewSelectQueryString();
 		this.getDatabaseQuery().setSqlStatement(selectStatement);
 		this.getJTextAreaSqlStatement().setText(selectStatement);
-		// --- Wrong, since we still could stay in a new, unsaved entry ---
-		// this.setEditState(EditState.EditKnownEntryUnsaved); 
+		if (this.isInUnsavedState()==false) {
+			// --- Only this would be wrong, since we already could stay in a new, unsaved entry ---
+			this.setEditState(EditState.EditKnownEntryUnsaved); 
+		}
 	}
 	
 	/**
