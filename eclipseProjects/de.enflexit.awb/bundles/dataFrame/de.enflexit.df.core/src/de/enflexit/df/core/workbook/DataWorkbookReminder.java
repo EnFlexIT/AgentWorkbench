@@ -246,6 +246,9 @@ public class DataWorkbookReminder implements PropertyChangeListener {
 	 * @return the secured properties
 	 */
 	private SecuredProperties getSecuredProperties() {
+		if (this.dataController.isHostIntegrated()==true) {
+			return this.dataController.getProject().getSecuredProperties();
+		}
 		return Application.getGlobalInfo().getSecuredProperties();
 	}
 	/**

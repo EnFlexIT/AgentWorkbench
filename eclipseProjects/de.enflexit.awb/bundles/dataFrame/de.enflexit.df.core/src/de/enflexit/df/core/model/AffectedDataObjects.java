@@ -56,7 +56,6 @@ public class AffectedDataObjects {
 			}
 		}
 		return null;
-
 	}
 	/**
 	 * Returns the affected DataWorkbook, if available.

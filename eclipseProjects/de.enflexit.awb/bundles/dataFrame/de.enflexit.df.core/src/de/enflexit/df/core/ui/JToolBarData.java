@@ -116,6 +116,7 @@ public class JToolBarData extends JToolBar implements ActionListener, PropertyCh
 		this.add(this.getJButtonDataSelection());
 		
 		this.enableJButtonEnabledToSelection(null);
+		this.setHostIntegrated();
 	}
 	
 	public DataController getDataController() {
@@ -498,11 +499,23 @@ public class JToolBarData extends JToolBar implements ActionListener, PropertyCh
 			if (this.getJToggleButtonConfiguration().isSelected()!=isShowConfig) {
 				this.getJToggleButtonConfiguration().setSelected(isShowConfig);
 			}
+			
+		} else if (evt.getPropertyName().equals(DataController.DC_HOST_INTEGRATING_PROJECT_CHANGED)==true) {
+			this.setHostIntegrated();
 		}
 	}
 	
 	/**
-	 * Gets the list of properties to which an enablement for the JButtons is to be done.
+	 * Sets this toolbar to be host integrated or not.
+	 */
+	private void setHostIntegrated() {
+		
+		boolean isHostIntegrated = this.getDataController().isHostIntegrated();
+		this.getJButtonDataWorkbookSave().setVisible(!isHostIntegrated);
+	}
+	
+	/**
+	 * Returns the list of properties to which an enablement for the JButtons is to be done.
 	 * @return the property list button enablement
 	 */
 	private HashSet<String> getPropertyListForJButtonEnablement() {

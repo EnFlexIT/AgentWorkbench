@@ -139,10 +139,9 @@ public class DataWorkbook4DB extends DataWorkbook {
 				} else {
 					this.setDataSourcesFromStorageConfiguration();
 				}
+				this.setTransformationGraphs(dbHandler.loadTransformationGraphs());
+				this.setChartList(dbHandler.loadCharts());
 			}
-			
-			this.setTransformationGraphs(dbHandler.loadTransformationGraphs());
-			this.setChartList(dbHandler.loadCharts());
 		}
 		return dataSources;
 	}

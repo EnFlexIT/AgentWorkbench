@@ -10,7 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.JToolBar;
 import javax.swing.Timer;
-
+import de.enflexit.awb.core.project.Project;
 import de.enflexit.df.core.DataFramePreferences;
 import de.enflexit.df.core.model.DataController;
 
@@ -44,6 +44,8 @@ public class JPanelDataViewer extends JPanel {
 	}
 	/**
 	 * Instantiates a new JPanelDataViewer.
+	 *
+	 * @param dataController the data controller
 	 */
 	public JPanelDataViewer(DataController dataController) {
 		this.setDataController(dataController);
@@ -67,6 +69,15 @@ public class JPanelDataViewer extends JPanel {
 		}
 		return dataController;
 	}
+	
+	/**
+	 * Sets this panel to be host integrated or not.
+	 * @param isHostIntegrated the new host integrated
+	 */
+	public void setHostIntegratingProject(Project project) {
+		this.getDataController().setProject(project);
+	}
+	
 	
 	/**
 	 * Initialize.

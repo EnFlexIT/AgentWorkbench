@@ -10,8 +10,10 @@ import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.tree.DefaultMutableTreeNode;
 
+import de.enflexit.awb.core.project.Project;
 import de.enflexit.awb.core.ui.AwbMessageDialog;
 import de.enflexit.charts.model.AbstractChart;
+import de.enflexit.common.crypto.SecuredProperties;
 import de.enflexit.df.core.dataSources.DataSource;
 import de.enflexit.df.core.dataSources.DefaultDataSource;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
@@ -31,9 +33,17 @@ import tech.tablesaw.api.Table;
 public class DataController {
 
 	/**
-	 * Instantiates a new data controller.
+	 * Instantiates a new data controller that uses the Applications {@link SecuredProperties}.
 	 */
 	public DataController() {
+		this(null);
+	}
+	/**
+	 * Instantiates a new data controller.
+	 * @param project the project
+	 */
+	public DataController(Project project) {
+		this.setProject(project);
 		this.getDataTreeModel();
 		this.getDataWorkbookReminder();
 	}
@@ -41,6 +51,8 @@ public class DataController {
 	// ------------------------------------------------------------------------
 	// --- From here, PropertyChangeSupport -----------------------------------
 	// ------------------------------------------------------------------------	
+	public static final String DC_HOST_INTEGRATING_PROJECT_CHANGED = "DC_HOST_INTEGRATING_PROJECT_CHANGED";
+	
 	public static final String DC_ADDED_DATA_WORKBOOK = "DC_ADDED_DATA_WORKBOOK";
 	public static final String DC_OPENED_DATA_WORKBOOK = "DC_OPENED_DATA_WORKBOOK";
 	public static final String DC_CLOSED_DATA_WORKBOOK = "DC_CLOSED_DATA_WORKBOOK";
@@ -144,6 +156,38 @@ public class DataController {
 		return dataWorkbookReminder;
 	}
 
+	// ------------------------------------------------------------------------
+	// --- From here, workbook reminder ---------------------------------------
+	// ------------------------------------------------------------------------	
+	private Project project;
+	
+	/**
+	 * Sets the project.
+	 * @param projectNew the new project
+	 */
+	public void setProject(Project projectNew) {
+		
+		if (projectNew==this.project) return;
+		
+		Project projectOld = this.project;
+		this.project = projectNew;
+
+		this.firePropertyChange(DC_HOST_INTEGRATING_PROJECT_CHANGED, projectOld, projectNew);
+	}
+	/**
+	 * Returns the project.
+	 * @return the project
+	 */
+	public Project getProject() {
+		return project;
+	}
+	/**
+	 * Checks if is host integrated.
+	 * @return true, if is host integrated
+	 */
+	public boolean isHostIntegrated() {
+		return (this.getProject()!=null);
+	}
 	
 	// ------------------------------------------------------------------------
 	// --- From here, runtime objects -----------------------------------------

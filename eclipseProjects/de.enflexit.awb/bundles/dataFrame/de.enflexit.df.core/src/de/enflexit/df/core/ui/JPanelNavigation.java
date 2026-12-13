@@ -268,9 +268,11 @@ public class JPanelNavigation extends JPanel implements ActionListener, Property
 			break;
 			
 		case DataController.DC_DATA_SOURCE_CONFIGURATION_CHANGED:
-			DefaultMutableTreeNode treeNode = (DefaultMutableTreeNode) this.getJTreeData().getSelectionPath().getLastPathComponent();
-			if (treeNode!=null) {
-				((DefaultTreeModel) this.getJTreeData().getModel()).nodeChanged(treeNode);
+			if (this.getJTreeData().getSelectionPath()!=null) {
+				DefaultMutableTreeNode treeNode = (DefaultMutableTreeNode) this.getJTreeData().getSelectionPath().getLastPathComponent();
+				if (treeNode!=null) {
+					((DefaultTreeModel) this.getJTreeData().getModel()).nodeChanged(treeNode);
+				}
 			}
 			break;
 

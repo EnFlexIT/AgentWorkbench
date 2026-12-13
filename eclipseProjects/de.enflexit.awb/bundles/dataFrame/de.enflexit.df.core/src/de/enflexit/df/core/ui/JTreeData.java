@@ -63,6 +63,7 @@ public class JTreeData extends JTree {
 		
 		this.setDataController(dataController);
 		this.setRootVisible(false);
+		this.setShowsRootHandles(true);
 		this.setScrollsOnExpand(true);
 		
 		this.setModel(this.getDataTreeModel());
@@ -114,15 +115,6 @@ public class JTreeData extends JTree {
 		return jPopupMenuDataTree;
 	}
 	
-	
-	/**
-	 * Expand all nodes.
-	 */
-	public void expandAll() {
-		for (int i = 0; i < this.getRowCount(); i++) {
-	         this.expandRow(i);
-		}
-	}
 	/**
 	 * Expands the view to the level specified.
 	 *
@@ -130,14 +122,25 @@ public class JTreeData extends JTree {
 	 * @param childLevels the child levels
 	 */
 	public void expand(DefaultMutableTreeNode node, int childLevels) {
-        this.expandAll();
-        if (childLevels == 0) return;
-        if (childLevels!= -1) childLevels--;
-        for (int x = 0; x < this.getDataTreeModel().getChildCount(node); x++) {
-        	DefaultMutableTreeNode child = (DefaultMutableTreeNode) this.getDataTreeModel().getChild(node, x);
-            this.expand(child, childLevels);
-        }
-    }
+	    
+	    if (node==null) return;
+	    
+	    TreePath path = new TreePath(node.getPath());
+	    if (node.isLeaf()==true) {
+	        // --- Leaf: just ensure that all parents are expanded -----
+	        this.makeVisible(path);
+	        return;
+	    }
+	    
+	    // --- Expands the node and all its parents, incl. hidden root -
+	    this.expandPath(path);
+	    
+	    if (childLevels == 0) return;
+	    if (childLevels!= -1) childLevels--;
+	    for (int i = 0; i < node.getChildCount(); i++) {
+	        this.expand((DefaultMutableTreeNode) node.getChildAt(i), childLevels);
+	    }
+	}
 	
 	/**
 	 * Return the local KeyListener.
