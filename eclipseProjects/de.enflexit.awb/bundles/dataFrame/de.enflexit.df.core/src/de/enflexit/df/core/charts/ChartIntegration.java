@@ -130,7 +130,10 @@ public class ChartIntegration extends JPanel implements DetailViewPanelService, 
 			// --- Do we have an open DataWorkbook ? ----------------
 			DataWorkbook dw = this.getDataController().getSelectionModel().getSelectedDataWorkbook();
 			if (dw!=null && dw.isOpen()==true) {
-				return this.getChartProcessor().getDetailViewPanels(this.getDataController(), this.getDataWorkbook());
+				List<DetailViewTabComponent> chartList = this.getChartProcessor().getDetailViewPanels(this.getDataController(), this.getDataWorkbook()); 
+				
+				
+				return chartList; 
 			}
 		}
 		return null;
