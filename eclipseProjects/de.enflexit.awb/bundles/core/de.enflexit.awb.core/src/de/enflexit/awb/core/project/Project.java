@@ -248,7 +248,9 @@ import jakarta.xml.bind.annotation.XmlTransient;
 	private Properties properties;
 	
 	@XmlTransient private SecuredProperties securedProperties;
-		
+	
+	@XmlTransient private Vector<Object> projectRuntimeInstances;
+	
 	
 	/**
 	 * This field can be used in order to provide customized objects during
@@ -2403,5 +2405,72 @@ import jakarta.xml.bind.annotation.XmlTransient;
 		this.environmentController = null;
 		this.getEnvironmentController();
 	}
+
+	
+	// --------------------------------------------------------------------------------------------
+	// --- From here handling of any type of runtime instance that is related to the project ------ 
+	// --------------------------------------------------------------------------------------------	
+	/**
+	 * Returns the Vector of project runtime instances.
+	 * @return the project runtime instances
+	 */
+	@XmlTransient
+	public Vector<Object> getProjectRuntimeInstances() {
+		if (projectRuntimeInstances==null) {
+			projectRuntimeInstances = new Vector<>();
+		}
+		return projectRuntimeInstances;
+	} 
+	/**
+	 * Adds the specified project runtime instance.
+	 * @param runtimeInstance the runtime instance
+	 * @return true, if successful
+	 */
+	public boolean addProjectRuntimeInstance(Object runtimeInstance) {
+		if (this.getProjectRuntimeInstances().contains(runtimeInstance)==false) {
+			return this.getProjectRuntimeInstances().add(runtimeInstance);
+		}
+		return false;
+	}
+	/**
+	 * Removes the specified project runtime instance.
+	 * @param runtimeInstance the runtime instance
+	 * @return true, if successful
+	 */
+	public boolean removeProjectRuntimeInstance(Object runtimeInstance) {
+		return this.getProjectRuntimeInstances().remove(runtimeInstance);
+	}
+	/**
+	 * Returns all instances of the specified class.
+	 *
+	 * @param <Type> the generic type
+	 * @param typeClass the type class
+	 * @return the instance found
+	 */
+	@SuppressWarnings("unchecked")
+	public <Type> Vector<Type> getProjectRuntimeInstances(Class<Type> typeClass) {
+		Vector<Type> resultVector = new Vector<>();
+		for (Object rti : this.getProjectRuntimeInstances()) {
+			if (typeClass.isAssignableFrom(rti.getClass())==true) {
+				resultVector.add((Type) rti);
+			}
+		}
+		return resultVector;
+	}
+	/**
+	 * Returns the first project runtime instance of the specified type that can be found in the project runtime instances.
+	 *
+	 * @param <Type> the generic type
+	 * @param typeClass the type class
+	 * @return the project runtime instance
+	 */
+	public <Type> Type getProjectRuntimeInstance(Class<Type> typeClass) {
+		Vector<Type> resultVector = this.getProjectRuntimeInstances(typeClass);
+		if (resultVector.size()>0) {
+			resultVector.get(0);
+		}
+		return null;
+	}
+	
 	
 }
