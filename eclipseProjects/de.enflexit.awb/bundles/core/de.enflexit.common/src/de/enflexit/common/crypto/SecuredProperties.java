@@ -50,7 +50,9 @@ public class SecuredProperties {
 		if (securedProperties==null) {
 			try {
 				
-				URL propURL = this.secureStoragePath.toUri().toURL();
+				@SuppressWarnings("deprecation")
+				URL propURL = this.secureStoragePath.toFile().toURL();
+//				URL propURL = this.secureStoragePath.toUri().toURL();
 				
 				Map<Object, Object> options = new HashMap<>();
 				if (this.secureStoragePswdSpec!=null) options.put(IProviderHints.DEFAULT_PASSWORD, this.secureStoragePswdSpec);
