@@ -12,6 +12,8 @@ import java.awt.Point;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.beans.PropertyChangeEvent;
@@ -381,6 +383,15 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			// --- Require less exact clicks for element selection --
 			visualizationViewer.setPickSupport(new LayoutLensShapePickSupport<>(visualizationViewer, 6.0f));
 			
+			visualizationViewer.addKeyListener(new KeyAdapter() {
+				
+				@Override
+				public void keyPressed(KeyEvent ke) {
+					TransformationGraphEditorPanel.this.removeSelectedElement();
+				}
+				
+			});
+			
 			// --- Register as graph event listener -----------------
 			ObservableGraph<DataTableNode, DataTransformationEdge> graph = (ObservableGraph<DataTableNode, DataTransformationEdge>) this.getGraphController().getTransformationGraph();
 			graph.addGraphEventListener(this);
@@ -627,7 +638,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	/**
 	 * Removes the currently selected element from the transformation graph.
 	 */
-	private void removeSelectedElement() {
+	protected void removeSelectedElement() {
 		if (this.selectedGraphElement!=null) {
 			boolean wasRemoved = false;
 			if (this.selectedGraphElement instanceof DataTableNodeDataSource) {

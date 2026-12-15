@@ -29,6 +29,10 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 	
 	private Point panPoint;
 	private boolean panCandidate;
+	
+	private int activeMouseButton = MouseEvent.NOBUTTON;
+	
+	private TransformationGraphPopupMenu popupMenu;
 
 	public TransformationGraphMouseAdapter(TransformationGraphEditorPanel graphEditorPanel) {
 		this.graphEditorPanel = graphEditorPanel;
@@ -66,9 +70,21 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 	@Override
 	public void mousePressed(MouseEvent me) {
 		
+		// --- Check if the context menu was triggered --------------
+		if (me.isPopupTrigger()) {
+			this.handlePopupTrigger(me);
+			return;
+		}
+		
+		// --- Only left mouse button triggers drag -------
 		if (SwingUtilities.isLeftMouseButton(me)==false) {
 			return;
 		}
+		this.activeMouseButton = me.getButton();
+		
+//		if (SwingUtilities.isLeftMouseButton(me)==false) {
+//			return;
+//		}
 		this.draggedNode = this.getVisViewer().getPickSupport().getVertex(this.getVisViewer().getGraphLayout(), me.getX(), me.getY());
 		this.pressPoint = me.getPoint();
 		this.dragged = false;
@@ -90,11 +106,32 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 	}
 	
 	/* (non-Javadoc)
+	 * @see java.awt.event.MouseAdapter#mouseReleased(java.awt.event.MouseEvent)
+	 */
+	@Override
+	public void mouseReleased(MouseEvent me) {
+		// --- Check if the context menu was triggered --------------
+		if (me.isPopupTrigger()) {
+			this.handlePopupTrigger(me);
+			return;
+		}
+		this.draggedNode = null;
+		this.dragOffset = null;
+		this.pressPoint = null;
+		
+		this.panPoint = null;
+		this.panCandidate = false;
+	}
+	
+	/* (non-Javadoc)
 	 * @see java.awt.event.MouseAdapter#mouseDragged(java.awt.event.MouseEvent)
 	 */
 	@Override
 	public void mouseDragged(MouseEvent me) {
-
+		
+		
+		if (this.activeMouseButton!=MouseEvent.BUTTON1 || this.pressPoint==null) return;
+		
 		if (this.pressPoint.distance(me.getPoint()) >= 3) {
 			this.dragged = true;
 		}
@@ -125,18 +162,6 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 		
 	}
 	
-	/* (non-Javadoc)
-	 * @see java.awt.event.MouseAdapter#mouseReleased(java.awt.event.MouseEvent)
-	 */
-	@Override
-	public void mouseReleased(MouseEvent me) {
-		this.draggedNode = null;
-		this.dragOffset = null;
-		this.pressPoint = null;
-
-		this.panPoint = null;
-		this.panCandidate = false;
-	}
 	
 	/**
 	 * Gets the visualization viewer.
@@ -145,5 +170,37 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 	private VisualizationViewer<DataTableNode, DataTransformationEdge> getVisViewer(){
 		return this.graphEditorPanel.getVisualizationViewer();
 	};
+	
+	private void handlePopupTrigger(MouseEvent me) {
+
+		if (!me.isPopupTrigger()) {
+			return;
+		}
+
+		// --- Determine if a node was clicked ------------
+		DataTableNode node = this.getVisViewer().getPickSupport().getVertex(this.getVisViewer().getGraphLayout(), me.getX(), me.getY());
+		if (node != null) {
+			this.graphEditorPanel.setSelectedGraphElement(node);
+			this.getPopupMenu().showNodePopupMenu(node, me.getComponent(), me.getX(), me.getY());
+			return;
+		}
+
+		// --- Determine if an edge was clicked -------------
+		DataTransformationEdge edge = this.getVisViewer().getPickSupport().getEdge(this.getVisViewer().getGraphLayout(), me.getX(), me.getY());
+		if (edge != null) {
+			this.graphEditorPanel.setSelectedGraphElement(edge);
+			this.getPopupMenu().showEdgePopupMenu(edge, me.getComponent(), me.getX(), me.getY());
+			return;
+		}
+		
+		this.graphEditorPanel.setSelectedGraphElement(null);
+	}
+
+	private TransformationGraphPopupMenu getPopupMenu() {
+		if (popupMenu==null) {
+			popupMenu = new TransformationGraphPopupMenu(this.graphEditorPanel);
+		}
+		return popupMenu;
+	}
 	
 }

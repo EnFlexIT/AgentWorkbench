@@ -50,6 +50,7 @@ public class SecuredProperties {
 		if (securedProperties==null) {
 			try {
 				
+				// --- Using deprecated URL generation due to the eclipse API expecting URLs with unencoded white spaces
 				@SuppressWarnings("deprecation")
 				URL propURL = this.secureStoragePath.toFile().toURL();
 //				URL propURL = this.secureStoragePath.toUri().toURL();

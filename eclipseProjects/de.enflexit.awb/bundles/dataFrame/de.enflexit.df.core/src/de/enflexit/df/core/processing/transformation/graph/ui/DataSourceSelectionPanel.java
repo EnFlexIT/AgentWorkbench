@@ -10,6 +10,7 @@ import javax.swing.JOptionPane;
 
 import java.awt.GridBagConstraints;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 import java.awt.Insets;
 import java.util.ArrayList;
@@ -217,6 +218,23 @@ public class DataSourceSelectionPanel extends JPanel implements CheckBoxListSele
 			}
 		}
 		
+	}
+	
+	/**
+	 * Gets the (preferred) width for the longest list element. 
+	 * @return the widest list entry width
+	 */
+	protected int getWidestListEntryWidth() {
+		int maxWidth = 0;
+		for (int i=0; i<this.getDataSourcesListModel().getSize(); i++) {
+			AbstractDataSourceDTNO<?> listElement = this.getDataSourcesListModel().get(i);
+			Component rendererComponent = this.getJListSourceTables().getCellRenderer().getListCellRendererComponent(this.getJListSourceTables(), listElement, i, false, false);
+			int elementWidth = rendererComponent.getPreferredSize().width;
+			if (elementWidth>maxWidth) {
+				maxWidth = elementWidth;
+			}
+		}
+		return maxWidth;
 	}
 		
 }

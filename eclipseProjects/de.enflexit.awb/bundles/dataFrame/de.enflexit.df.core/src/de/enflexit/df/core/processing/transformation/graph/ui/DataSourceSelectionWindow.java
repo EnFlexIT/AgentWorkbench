@@ -11,7 +11,10 @@ import de.enflexit.df.core.model.DataController;
 
 public class DataSourceSelectionWindow extends JWindow {
 
-private static final long serialVersionUID = -653322247106918023L;
+	private static final long serialVersionUID = -653322247106918023L;
+	
+	private static final int MIN_WIDTH = 200;
+	private static final int MAX_WIDTH = 500;
 	
 	private DataSourceSelectionPanel jPanelSelectionList;
 	
@@ -36,7 +39,7 @@ private static final long serialVersionUID = -653322247106918023L;
 	 */
 	private void initialize() {
 		getContentPane().add(getJPanelSelectionList(), BorderLayout.CENTER);
-		this.setSize(200, 250);
+		this.setSize(this.determineDisplayWidth(), 250);
 		
 		this.addWindowFocusListener(new WindowFocusListener() {
 			@Override
@@ -55,6 +58,25 @@ private static final long serialVersionUID = -653322247106918023L;
 			jPanelSelectionList = new DataSourceSelectionPanel(dataControler, parentEditorPanel);
 		}
 		return jPanelSelectionList;
+	}
+	
+	/**
+	 * Determines the display width for the {@link JWindow}.
+	 * @return the display width
+	 */
+	private int determineDisplayWidth() {
+		// --- Determine the width required for the longest list entry
+		int widestListElementWidth = this.getJPanelSelectionList().getWidestListEntryWidth();
+		if (widestListElementWidth<MIN_WIDTH) {
+			// --- Smaller than MIN_WIDTH -> use MIN_WIDTH ----------
+			return MIN_WIDTH;
+		} else if (widestListElementWidth>MAX_WIDTH) {
+			// --- Larger than MAX_WIDTH -> use MAX_WIDTH -----------
+			return MAX_WIDTH;
+		} else {
+			// --- Within the range -> use element width + buffer ---
+			return widestListElementWidth + 5;
+		}
 	}
 
 }
