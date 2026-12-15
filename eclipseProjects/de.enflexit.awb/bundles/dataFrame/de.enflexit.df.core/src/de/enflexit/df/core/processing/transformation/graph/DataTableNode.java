@@ -1,7 +1,9 @@
 package de.enflexit.df.core.processing.transformation.graph;
 
 import java.awt.geom.Point2D;
+import java.util.List;
 
+import de.enflexit.df.core.extension.ColumnDescription;
 import tech.tablesaw.api.Table;
 
 /**
@@ -59,5 +61,11 @@ public abstract class DataTableNode {
 	 * @return the data source UUID
 	 */
 	public abstract String getDataSourceUUID();
+	
+	/**
+	 * Gets the column descriptions list.
+	 * @return the column descriptions list
+	 */
+	public abstract List<ColumnDescription> getColumnDescriptionsList();
 	
 }

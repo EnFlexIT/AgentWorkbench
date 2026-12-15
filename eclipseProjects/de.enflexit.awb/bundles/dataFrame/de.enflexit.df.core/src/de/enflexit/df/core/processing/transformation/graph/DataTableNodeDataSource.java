@@ -1,6 +1,10 @@
 package de.enflexit.df.core.processing.transformation.graph;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
+import de.enflexit.df.core.extension.ColumnDescription;
 import tech.tablesaw.api.Table;
 
 /**
@@ -90,6 +94,20 @@ public class DataTableNodeDataSource extends DataTableNode {
 	 */
 	public void setUuid(String uuid) {
 		this.uuid = uuid;
+	}
+
+	/* (non-Javadoc)
+	 * @see de.enflexit.df.core.processing.transformation.graph.DataTableNode#getColumnDescriptionsList()
+	 */
+	@Override
+	public List<ColumnDescription> getColumnDescriptionsList() {
+		if (this.getDataSourceDTNO()!=null) {
+			// --- Pass the list from the DTNO ----------------------
+			return this.getDataSourceDTNO().getColumnDescriptionList();
+		} else {
+			// --- If not set, return an empty list -----------------
+			return new ArrayList<ColumnDescription>();
+		}
 	}
 	
 }

@@ -245,11 +245,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 		Table tableSawTable = tableNode.getDataTable();
 		JPanelDataTableView tableViewPanel = new JPanelDataTableView();
 		tableViewPanel.setTableModel(new TablesawTableModel(tableSawTable));
-		if (tableNode instanceof DataTableNodeDataSource dsNode) {
-			tableViewPanel.setColumnDescriptionList(dsNode.getDataSourceDTNO().getColumnDescriptionList());
-		} else if (tableNode instanceof DataTableNodeTransformationResult resNode) {
-			//TODO set descriptions after implemented in the node
-		}
+		tableViewPanel.setColumnDescriptionList(tableNode.getColumnDescriptionsList());
 		return tableViewPanel;
 	}
 	
@@ -492,7 +488,8 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 
 		// --- Determine position to start from ---------------------
 		if (startingFrom != null) {
-			startX = startingFrom.getX() + NODE_RECTANGLE_WIDTH + horizontalGap;
+//			startX = startingFrom.getX() + NODE_RECTANGLE_WIDTH + horizontalGap;
+			startX = startingFrom.getX();
 			startY = startingFrom.getY();
 		} else {
 			startX = horizontalGap * 2 + NODE_RECTANGLE_WIDTH;

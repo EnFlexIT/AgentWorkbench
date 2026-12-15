@@ -1,5 +1,9 @@
 package de.enflexit.df.core.processing.transformation;
 
+import java.util.HashMap;
+import java.util.List;
+
+import de.enflexit.df.core.extension.ColumnDescription;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNodeTransformationResult;
 import de.enflexit.df.core.processing.transformation.graph.TransformationGraphController;
@@ -38,5 +42,27 @@ public class DataTransformationProcessor {
 		
 		Table resultTable = transformation.performTransformation(this.graphController);
 		transformation.getOutputNode().setDataTable(resultTable);
+		this.setColumnDescriptionsForOutput(transformation);
+	}
+	
+	/**
+	 * Tries to set the column descriptions for the output table.
+	 * @param transformation the data transformation to be processed
+	 */
+	private void setColumnDescriptionsForOutput(AbstractDataTransformation transformation) {
+		// --- Use a HashMap to prevent duplicates --------
+		HashMap<String, ColumnDescription> outputDescriptions = new HashMap<String, ColumnDescription>();
+		// --- Check all input tables ---------------------
+		for (DataTableNode dtn : transformation.getInputNodes()) {
+			List<ColumnDescription> inputDescriptions = dtn.getColumnDescriptionsList();
+			
+			// --- If a column name from the input table occurs in the output table,add the corresponding description 
+			for (ColumnDescription colDesc : inputDescriptions) {
+				if (transformation.getOutputNode().getDataTable().containsColumn(colDesc.getColumnName())==true) {
+					outputDescriptions.put(colDesc.getColumnName(), colDesc);
+				}
+			}
+		}
+		transformation.getOutputNode().getColumnDescriptionsList().addAll(outputDescriptions.values());
 	}
 }

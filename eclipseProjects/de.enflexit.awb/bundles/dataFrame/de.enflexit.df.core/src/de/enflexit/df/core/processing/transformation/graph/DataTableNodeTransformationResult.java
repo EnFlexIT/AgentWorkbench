@@ -1,8 +1,10 @@
 package de.enflexit.df.core.processing.transformation.graph;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import de.enflexit.common.UUID_Handler;
+import de.enflexit.df.core.extension.ColumnDescription;
 import de.enflexit.df.core.processing.transformation.AbstractDataTransformation;
 import tech.tablesaw.api.Table;
 
@@ -15,6 +17,8 @@ public class DataTableNodeTransformationResult extends DataTableNode {
 	private AbstractDataTransformation dataTransformation;
 	private Table dataTable;
 	private String dataSourceUUID;
+	
+	private List<ColumnDescription> columnDescriptionsList;
 	
 	/**
 	 * Gets the data transformation.
@@ -110,6 +114,16 @@ public class DataTableNodeTransformationResult extends DataTableNode {
 			this.dataSourceUUID = UUID_Handler.generateShortUUID();
 		}
 		return this.dataSourceUUID;
+	}
+	
+	/* (non-Javadoc)
+	 * @see de.enflexit.df.core.processing.transformation.graph.DataTableNode#getColumnDescriptionsList()
+	 */
+	public List<ColumnDescription> getColumnDescriptionsList() {
+		if (columnDescriptionsList==null) {
+			columnDescriptionsList = new  ArrayList<ColumnDescription>();
+		}
+		return columnDescriptionsList;
 	}
 	
 }
