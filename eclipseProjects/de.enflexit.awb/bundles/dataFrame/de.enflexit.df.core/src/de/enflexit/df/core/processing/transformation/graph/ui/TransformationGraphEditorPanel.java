@@ -32,6 +32,7 @@ import de.enflexit.common.swing.typedDragAndDrop.TypedTransferHandler;
 import de.enflexit.df.core.BundleHelper;
 import de.enflexit.df.core.dataSources.integration.AbstractDataSourceDTNO;
 import de.enflexit.df.core.model.DataController;
+import de.enflexit.df.core.model.TablesawTableModel;
 import de.enflexit.df.core.processing.ProcessingDataSourceIntegration;
 import de.enflexit.df.core.processing.transformation.AbstractDataTransformation;
 import de.enflexit.df.core.processing.transformation.DataTransformationProcessor;
@@ -42,6 +43,7 @@ import de.enflexit.df.core.processing.transformation.graph.DataTransformationEdg
 import de.enflexit.df.core.processing.transformation.graph.TransformationGraphController;
 import de.enflexit.df.core.processing.transformation.graph.persistence.PersistentTransformationGraph;
 import de.enflexit.df.core.processing.transformation.ui.DataTransformationConfigurationPanel;
+import de.enflexit.df.core.ui.JPanelDataTableView;
 import edu.uci.ics.jung.graph.Graph;
 import edu.uci.ics.jung.graph.ObservableGraph;
 import edu.uci.ics.jung.graph.event.GraphEvent;
@@ -239,8 +241,16 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	 * @param tableNode the table node
 	 * @return the table view panel
 	 */
-	private TablePreviewPanel getTableDetailsViewPanel(DataTableNode tableNode) {
-		return new TablePreviewPanel(tableNode);
+	private JPanelDataTableView getTableDetailsViewPanel(DataTableNode tableNode) {
+		Table tableSawTable = tableNode.getDataTable();
+		JPanelDataTableView tableViewPanel = new JPanelDataTableView();
+		tableViewPanel.setTableModel(new TablesawTableModel(tableSawTable));
+		if (tableNode instanceof DataTableNodeDataSource dsNode) {
+			tableViewPanel.setColumnDescriptionList(dsNode.getDataSourceDTNO().getColumnDescriptionList());
+		} else if (tableNode instanceof DataTableNodeTransformationResult resNode) {
+			//TODO set descriptions after implemented in the node
+		}
+		return tableViewPanel;
 	}
 	
 	/**

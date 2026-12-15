@@ -9,8 +9,6 @@ import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
@@ -23,17 +21,13 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.tree.DefaultMutableTreeNode;
 
@@ -53,6 +47,7 @@ import de.enflexit.df.core.extension.PropertiesConfigurationPanelService;
 import de.enflexit.df.core.model.AffectedDataObjects;
 import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.model.TablesawTableModel;
+import de.enflexit.df.core.ui.JPanelDataTableView.IntegerRange;
 import de.enflexit.df.core.workbook.DataWorkbook;
 import tech.tablesaw.api.Table;
 
@@ -93,9 +88,10 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 	
 	private JPanel jPanelDetailView;
 	private JTabbedPane jTabbedPaneDetailView;
-	private JScrollPane jScrollPaneData;
-	private JTable jTableData;
-	private JTableHeaderWithToolTips jTableHeaderWithToolTips;
+//	private JScrollPane jScrollPaneData;
+//	private JTable jTableData;
+//	private JTableHeaderWithToolTips jTableHeaderWithToolTips;
+	private JPanelDataTableView jPanelDataTableView;
 	
 	private JPanel jPanelDataless;
 	
@@ -477,7 +473,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				jPanelDetailView.add(this.getJTabbedPaneDetailView(), BorderLayout.CENTER);
 				//this.currentDetailView = DetailView.MultipleComponentsView;
 			} else {
-				jPanelDetailView.add(this.getJScrollPaneData(), BorderLayout.CENTER);
+				jPanelDetailView.add(this.getJPanelDataTableView(), BorderLayout.CENTER);
 				//this.currentDetailView = DetailView.SingleComponentView;
 			}
 		}
@@ -508,8 +504,8 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		
 		// ----------------------------------------------------------
 		// --- Always set uiDetail to the JScrollPane ---------------
-		if (this.getJScrollPaneData().getViewport().getView()!=uiDetail) {
-			this.getJScrollPaneData().setViewportView(uiDetail);
+		if (this.getJPanelDataTableView().getJScrollPaneTableView().getViewport().getView()!=uiDetail) {
+			this.getJPanelDataTableView().getJScrollPaneTableView().setViewportView(uiDetail);
 			isRequiredRepaint = true;
 		}
 
@@ -517,10 +513,10 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		// --- Adjust view as required ------------------------------
 		if (detailViewTabComponentList==null || detailViewTabComponentList.size()==0) {
 			// --- Single component view required -------------------
-			if (this.getJScrollPaneData().getParent()!=this.getJPanelDetailView()) {
+			if (this.getJPanelDataTableView().getParent()!=this.getJPanelDetailView()) {
 				this.getJPanelDetailView().removeAll();
-				this.getJPanelDetailView().add(this.getJScrollPaneData(), BorderLayout.CENTER);
-				this.getJScrollPaneData().setVisible(true);
+				this.getJPanelDetailView().add(this.getJPanelDataTableView(), BorderLayout.CENTER);
+				this.getJPanelDataTableView().setVisible(true);
 				isRequiredRepaint = true;
 			}
 			
@@ -558,7 +554,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		
 		// -- Ensure to add the default tab as first component ------
 		if (addTabData==true) {
-			this.addUpdateOrRemoveDetailViewTabComponent(TAB_DATA, this.getJScrollPaneData(), 0);
+			this.addUpdateOrRemoveDetailViewTabComponent(TAB_DATA, this.getJPanelDataTableView(), 0);
 			tabsToRemove.remove(TAB_DATA);
 		}
 		
@@ -673,59 +669,67 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		}
 	}
 	
-	private JScrollPane getJScrollPaneData() {
-		if (jScrollPaneData == null) {
-			jScrollPaneData = new JScrollPane();
-			jScrollPaneData.setViewportView(this.getJPanelDataless());
+//	private JScrollPane getJScrollPaneData() {
+//		if (jScrollPaneData == null) {
+//			jScrollPaneData = new JScrollPane();
+//			jScrollPaneData.setViewportView(this.getJPanelDataless());
+//		}
+//		return jScrollPaneData;
+//	}
+//	private JTable getJTableData() {
+//		if (jTableData == null) {
+//			jTableData = new JTable();
+//			jTableData.setFillsViewportHeight(true);
+//			jTableData.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+//
+//			jTableData.setDefaultRenderer(Object.class, new DateTimeTableCellRenderer("dd.MM.yyyy HH:mm:ss"));
+//			jTableData.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+//				@Override
+//				public void valueChanged(ListSelectionEvent lse) {
+//					if (lse.getValueIsAdjusting()==true) return;
+//					JPanelTreeNodeView.this.setDatasetSelection(lse.getFirstIndex(), lse.getLastIndex(), false);
+//				}
+//			});
+//			
+//			jTableData.setTableHeader(this.getJTableHeaderWithTooltips());
+//			jTableData.getTableHeader().setReorderingAllowed(false);
+//		}
+//		return jTableData;
+//	}
+//	/**
+//	 * Returns the j table header with tool tips.
+//	 * @return the j table header with tool tips
+//	 */
+//	private JTableHeaderWithToolTips  getJTableHeaderWithTooltips() {
+//		if (jTableHeaderWithToolTips==null) {
+//			jTableHeaderWithToolTips = new JTableHeaderWithToolTips(this.getJTableData().getColumnModel());
+//			
+//			// --- Show a column description on the side panel when clicking on the header.
+//			jTableHeaderWithToolTips.addMouseListener(new MouseAdapter() {
+//				@Override
+//				public void mouseClicked(MouseEvent me) {
+//					int viewColumn = jTableHeaderWithToolTips.columnAtPoint(me.getPoint());
+//
+//			        if (viewColumn < 0) {
+//			            return;
+//			        }
+//
+//			        int columnIndex = JPanelTreeNodeView.this.getJTableData().convertColumnIndexToModel(viewColumn);
+//			        String columnName = JPanelTreeNodeView.this.getJTableData().getColumnName(columnIndex);
+//			        ColumnDescription colDesc = JPanelTreeNodeView.this.getColumnDescription(columnName);
+//			        JPanelTreeNodeView.this.getColumnDescriptionPanel().setColumnDescription(colDesc);
+//				}
+//			});
+//		}
+//		return jTableHeaderWithToolTips;
+//	}
+	
+	private JPanelDataTableView getJPanelDataTableView() {
+		if (jPanelDataTableView==null) {
+			jPanelDataTableView = new JPanelDataTableView();
+			jPanelDataTableView.addChangeListener(this);
 		}
-		return jScrollPaneData;
-	}
-	private JTable getJTableData() {
-		if (jTableData == null) {
-			jTableData = new JTable();
-			jTableData.setFillsViewportHeight(true);
-			jTableData.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-
-			jTableData.setDefaultRenderer(Object.class, new DateTimeTableCellRenderer("dd.MM.yyyy HH:mm:ss"));
-			jTableData.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-				@Override
-				public void valueChanged(ListSelectionEvent lse) {
-					if (lse.getValueIsAdjusting()==true) return;
-					JPanelTreeNodeView.this.setDatasetSelection(lse.getFirstIndex(), lse.getLastIndex(), false);
-				}
-			});
-			
-			jTableData.setTableHeader(this.getJTableHeaderWithTooltips());
-			jTableData.getTableHeader().setReorderingAllowed(false);
-		}
-		return jTableData;
-	}
-	/**
-	 * Returns the j table header with tool tips.
-	 * @return the j table header with tool tips
-	 */
-	private JTableHeaderWithToolTips  getJTableHeaderWithTooltips() {
-		if (jTableHeaderWithToolTips==null) {
-			jTableHeaderWithToolTips = new JTableHeaderWithToolTips(this.getJTableData().getColumnModel());
-			
-			// --- Show a column description on the side panel when clicking on the header.
-			jTableHeaderWithToolTips.addMouseListener(new MouseAdapter() {
-				@Override
-				public void mouseClicked(MouseEvent me) {
-					int viewColumn = jTableHeaderWithToolTips.columnAtPoint(me.getPoint());
-
-			        if (viewColumn < 0) {
-			            return;
-			        }
-
-			        int columnIndex = JPanelTreeNodeView.this.getJTableData().convertColumnIndexToModel(viewColumn);
-			        String columnName = JPanelTreeNodeView.this.getJTableData().getColumnName(columnIndex);
-			        ColumnDescription colDesc = JPanelTreeNodeView.this.getColumnDescription(columnName);
-			        JPanelTreeNodeView.this.getColumnDescriptionPanel().setColumnDescription(colDesc);
-				}
-			});
-		}
-		return jTableHeaderWithToolTips;
+		return jPanelDataTableView;
 	}
 	
 	private ColumnDescription getColumnDescription(String columnName) {
@@ -1091,7 +1095,21 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				this.setDetailViewTabToChart(chartsSelected.get(0));
 			}
 			break;
+		case JPanelDataTableView.COLUMN_HEADER_CLICKED:
+			String columnName = (String) evt.getNewValue();
+			if (columnName!=null && columnName.isBlank()==false) {
+				ColumnDescription colDesc = JPanelTreeNodeView.this.getColumnDescription(columnName);
+				JPanelTreeNodeView.this.getColumnDescriptionPanel().setColumnDescription(colDesc);
+			}
+			break;
+		case JPanelDataTableView.DAtASET_SELECTION_CHANGED:
+			IntegerRange selectionRange = (IntegerRange) evt.getNewValue();
+			if (selectionRange!=null) {
+				this.setDatasetSelection(selectionRange.min(), selectionRange.max(), false);
+			}
+			break;
 		}
+		
 		
 	}
 	
@@ -1157,12 +1175,12 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				Table tablesawDataTable = dtnoDS.getTable();
 				if (tablesawDataTable!=null) {
 					// --- Show table data --------------------------
-					this.getJTableData().setModel(new TablesawTableModel(tablesawDataTable));
+					this.getJPanelDataTableView().setTableModel(new TablesawTableModel(tablesawDataTable));
 					// --- Set the column descriptions to header --- 
 					if (dtnoDsSelected instanceof AbstractDataSourceDTNO<?>) {
-						this.getJTableHeaderWithTooltips().setColumnDescriptionList(dtnoDsSelected.getColumnDescriptionList());
+						this.getJPanelDataTableView().setColumnDescriptionList(dtnoDsSelected.getColumnDescriptionList());
 					} else {
-						this.getJTableHeaderWithTooltips().setColumnDescriptionList(null);
+						this.getJPanelDataTableView().setColumnDescriptionList(null);
 					}
 
 					SwingUtilities.invokeLater(new Runnable() {
@@ -1177,9 +1195,9 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				} else {
 					// --- Try loading? -----------------------------
 					dtnoDS.loadNextPageAsynchronous();
-					this.getJTableData().setModel(new DefaultTableModel());
+					this.getJPanelDataTableView().setTableModel(new DefaultTableModel());
 				}
-				uiDetail = this.getJTableData();
+				uiDetail = this.getJPanelDataTableView().getDataTable();
 				
 			} else {
 				// --------------------------------------------------
@@ -1271,7 +1289,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 		if (dtnoDS==null) return;
 		
 		// --- Adjust number of data row text field -----------------
-		ListSelectionModel selModel = this.getJTableData().getSelectionModel();
+		ListSelectionModel selModel = this.getJPanelDataTableView().getDataTable().getSelectionModel();
 		if (selModel.getSelectedItemsCount()==1) {
 			int rowSelected = selModel.getSelectedIndices()[0] + 1;
 			this.getJTextFieldDatasetNo().setText(rowSelected + "");
@@ -1289,7 +1307,7 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 				// --- React on text field changes ------------------ 
 				if (dataRowToSelect<1) {
 					dataRowToSelect = 1;
-				} else if (dataRowToSelect > this.getJTableData().getRowCount()) {
+				} else if (dataRowToSelect > this.getJPanelDataTableView().getDataTable().getRowCount()) {
 					this.setDatasetSelection(null, Integer.MAX_VALUE, true);
 					return;
 				}
@@ -1306,15 +1324,15 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 					break;
 				case 1: 
 					dataRowToSelect = this.getSelectedDataRow(selModel.getSelectedIndices(), true) + 1;
-					if (dataRowToSelect>this.getJTableData().getRowCount()) {
-						dataRowToSelect = this.getJTableData().getRowCount();
+					if (dataRowToSelect>this.getJPanelDataTableView().getDataTable().getRowCount()) {
+						dataRowToSelect = this.getJPanelDataTableView().getDataTable().getRowCount();
 					}
-					if (dataRowToSelect==this.getJTableData().getRowCount() && dtnoDS.getPaginationDataLoader().isPaginationActivated()==true) {
+					if (dataRowToSelect==this.getJPanelDataTableView().getDataTable().getRowCount() && dtnoDS.getPaginationDataLoader().isPaginationActivated()==true) {
 						dtnoDS.loadNextPageAsynchronous();
 					}
 					break;
 				case Integer.MAX_VALUE:
-					dataRowToSelect = this.getJTableData().getRowCount();
+					dataRowToSelect = this.getJPanelDataTableView().getDataTable().getRowCount();
 					if (dtnoDS.getPaginationDataLoader()!=null && dtnoDS.getPaginationDataLoader().isPaginationActivated()==true) {
 						dtnoDS.loadNextPageAsynchronous();
 					}
@@ -1325,8 +1343,8 @@ public class JPanelTreeNodeView extends JPanel implements PropertyChangeListener
 			selModel.setSelectionInterval(dataRowToSelect-1, dataRowToSelect-1);
 			this.getJTextFieldDatasetNo().setText(dataRowToSelect + "");
 			
-		    Rectangle rect = this.getJTableData().getCellRect(dataRowToSelect-1, 0, true);
-		    this.getJTableData().scrollRectToVisible(rect);
+		    Rectangle rect = this.getJPanelDataTableView().getDataTable().getCellRect(dataRowToSelect-1, 0, true);
+		    this.getJPanelDataTableView().getDataTable().scrollRectToVisible(rect);
 			
 		    // --- Remind selected data row ------------------------- 
 		    dtnoDS.setRowSelected(dataRowToSelect);

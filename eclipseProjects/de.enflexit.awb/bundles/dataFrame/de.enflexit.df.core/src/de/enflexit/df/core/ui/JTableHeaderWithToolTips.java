@@ -49,6 +49,10 @@ public class JTableHeaderWithToolTips extends JTableHeader {
 	 */
 	@Override
 	public String getToolTipText(MouseEvent event) {
+		if (this.getColumnDescriptionList()==null) {
+			System.err.println("[" + this.getClass().getSimpleName() + "] Column description list not set!");
+			return "";
+		}
 		
 		if (this.getColumnDescriptionList().size()==0) return "";
 		
