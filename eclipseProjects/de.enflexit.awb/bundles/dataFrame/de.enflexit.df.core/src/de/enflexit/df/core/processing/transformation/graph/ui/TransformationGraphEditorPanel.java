@@ -18,13 +18,18 @@ import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.HashSet;
+import java.util.Set;
+
 import javax.swing.JToolBar;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler.TransferSupport;
 import javax.swing.tree.DefaultMutableTreeNode;
+
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 
+import de.enflexit.awb.core.ui.AwbMessageDialog;
 import de.enflexit.common.swing.AwbThemeColor;
 import de.enflexit.common.swing.OwnerDetection;
 import de.enflexit.common.swing.typedDragAndDrop.TypedDropConsumer;
@@ -108,10 +113,13 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	
 	private DataTransformationConfigurationPanel transformationPanel;
 	
-	private GraphZoomScrollPane graphZoomScrollPane;
-	private VisualizationViewer<DataTableNode, DataTransformationEdge> visualizationViewer;
 	private JSplitPane jSplitPaneMainView;
 	private JSplitPane jSplitPaneGraphView;
+	
+	private GraphZoomScrollPane graphZoomScrollPane;
+	private VisualizationViewer<DataTableNode, DataTransformationEdge> visualizationViewer;
+	private TransformationGraphSelectionController selectionController;
+	private SelectionRectanglePainter selectionRectanglePainter;
 	
 	private Object selectedGraphElement;
 	
@@ -409,10 +417,14 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 				
 				@Override
 				public void keyPressed(KeyEvent ke) {
-					TransformationGraphEditorPanel.this.removeSelectedElement();
+					if (ke.getKeyCode()==KeyEvent.VK_DELETE) {
+						TransformationGraphEditorPanel.this.removeSelectedElements();
+					}
 				}
 				
 			});
+			
+			visualizationViewer.addPostRenderPaintable(this.getSelectionRectanglePainter());
 			
 			// --- Register as graph event listener -----------------
 			ObservableGraph<DataTableNode, DataTransformationEdge> graph = (ObservableGraph<DataTableNode, DataTransformationEdge>) this.getGraphController().getTransformationGraph();
@@ -420,6 +432,28 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			
 		}
 		return visualizationViewer;
+	}
+	
+	/**
+	 * Gets the selection controller.
+	 * @return the selection controller
+	 */
+	protected TransformationGraphSelectionController getSelectionController() {
+		if (selectionController==null) {
+			selectionController = new TransformationGraphSelectionController(this.getVisualizationViewer());
+		}
+		return selectionController;
+	}
+	
+	/**
+	 * Gets the selection rectangle painter.
+	 * @return the selection rectangle painter
+	 */
+	protected SelectionRectanglePainter getSelectionRectanglePainter() {
+		if (selectionRectanglePainter==null) {
+			selectionRectanglePainter = new SelectionRectanglePainter();
+		}
+		return selectionRectanglePainter;
 	}
 	
 	/**
@@ -660,64 +694,66 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	// --- Methods related to removing elements from the graph ------
 	
 	/**
-	 * Removes the currently selected element from the transformation graph.
+	 * Removes the currently selected elements from the graph.
 	 */
-	protected void removeSelectedElement() {
-		if (this.selectedGraphElement!=null) {
-			boolean wasRemoved = false;
-			if (this.selectedGraphElement instanceof DataTableNodeDataSource) {
-				wasRemoved = this.removeDataSourceNode((DataTableNodeDataSource) this.selectedGraphElement);
-			} else if (this.selectedGraphElement instanceof DataTableNodeTransformationResult) {
-				wasRemoved = this.removeDataTransformation((DataTableNodeTransformationResult) this.selectedGraphElement);
-			} else if (this.selectedGraphElement instanceof DataTransformationEdge) {
-				wasRemoved = this.removeDataTransformation((DataTransformationEdge) this.selectedGraphElement);
+	protected void removeSelectedElements() {
+		
+		int userResponse = AwbMessageDialog.showConfirmDialog(this, "All selected elements will be deleted! Are you sure?", "Confirm Delete", AwbMessageDialog.YES_NO_OPTION);
+		if (userResponse==AwbMessageDialog.NO_OPTION) return;
+
+	    Set<DataTransformationEdge> selectedEdges = this.getSelectionController().getSelectedEdges();
+	    Set<DataTableNode> selectedNodes = this.getSelectionController().getSelectedNodes();
+
+	    if (selectedEdges.isEmpty() && selectedNodes.isEmpty()) {
+	        return;
+	    }
+	    
+	    if (this.canDeleteSelection(selectedNodes)==true) {
+	    	HashSet<AbstractDataTransformation> transformationsToRemove = new HashSet<AbstractDataTransformation>();
+	    	HashSet<DataTableNodeDataSource> dataSourcesToRemove = new HashSet<DataTableNodeDataSource>();
+	    	for (DataTransformationEdge edge : selectedEdges) {
+	    		transformationsToRemove.add(edge.getDataTransformation());
+	    	}
+	    	
+	    	for (DataTableNode node : selectedNodes) {
+	    		if (node instanceof DataTableNodeTransformationResult resultNode) {
+	    			transformationsToRemove.add(resultNode.getDataTransformation());
+	    		} else if (node instanceof DataTableNodeDataSource sourceNode) {
+	    			dataSourcesToRemove.add(sourceNode);
+	    		}
+	    	}
+	    	
+	    	for (AbstractDataTransformation transformation : transformationsToRemove) {
+	    		this.getGraphController().removeDataTransformation(transformation.getOutputNode());
+	    	}
+	    	for (DataTableNodeDataSource sourceNode : dataSourcesToRemove) {
+	    		this.getGraphController().removeDataTableNode(sourceNode);
+	    	}
+	    	
+	    	this.getSelectionController().clearSelection();
+	    	this.setGraphChanged(true);
+	    } else {
+	    	AwbMessageDialog.showMessageDialog(this, "One or more selected elements are required as input for subsequent transformations, that are not selected for removal!\nIf you want to remove them, remove or reconfigure the transformation first.", "Currently not possible", JOptionPane.WARNING_MESSAGE);
+	    }
+
+	}
+	
+	/**
+	 * Checks if the current selection can be deleted, i.e. all subsequent transformations (if any) are also part of the selection.
+	 * @param selectedNodes the selected nodes
+	 * @return true, if successful
+	 */
+	private boolean canDeleteSelection(Set<DataTableNode> selectedNodes) {
+		
+		for (DataTableNode node : selectedNodes) {
+			for (DataTransformationEdge edge : this.getGraphController().getTransformationGraph().getOutEdges(node)) {
+				DataTableNode successor = edge.getDataTransformation().getOutputNode();
+				if (!selectedNodes.contains(successor)) {
+					return false;
+				}
 			}
-			if (wasRemoved==true) {
-				this.setGraphChanged(true);
-			}
 		}
-	}
-	
-	/**
-	 * Tries to remove the provided data source table node.
-	 * @param dataSourceTableNode the data source table node
-	 * @return true, if the node could be removed
-	 */
-	private boolean removeDataSourceNode(DataTableNodeDataSource dataSourceTableNode) {
-		boolean couldBeRemoved = this.getGraphController().removeDataTableNode(dataSourceTableNode);
-		if (couldBeRemoved==true) {
-			this.selectedGraphElement = null;
-			this.getJSplitPaneMainView().setDividerLocation(1.0);
-		} else {
-			JOptionPane.showMessageDialog(this, "The selected node is an input for at least one subsequent transformation!\nIf you want to remove it, remove or reconfigure the transformation first.", "Currently not possible", JOptionPane.WARNING_MESSAGE);
-		}
-		return couldBeRemoved;
-	}
-	
-	/**
-	 * Tries to remove the data transformation represented by the currently selected edge.
-	 * @param transformationEdge the transformation edge
-	 */
-	private boolean removeDataTransformation(DataTransformationEdge transformationEdge) {
-		AbstractDataTransformation dataTransformation = transformationEdge.getDataTransformation();
-		return this.removeDataTransformation(dataTransformation.getOutputNode());
-	}
-	
-	/**
-	 * Tries to remove the data transformation represented by the currently result node.
-	 * @param resultNode the result node
-	 */
-	private boolean removeDataTransformation(DataTableNodeTransformationResult resultNode) {
-		int outEdges = this.getGraphController().getTransformationGraph().getOutEdges(resultNode).size();
-		if (outEdges>0) {
-			JOptionPane.showMessageDialog(this, "The result of the selected transformation is an input for at least one subsequent transformation!\nIf you want to remove it, remove or reconfigure the subsequent transformation(s) first.", "Currently not possible", JOptionPane.WARNING_MESSAGE);
-			return false;
-		} else {
-			this.getGraphController().removeDataTransformation(resultNode);
-			this.selectedGraphElement = null;
-			this.getJSplitPaneMainView().setDividerLocation(1.0);
-			return true;
-		}
+	    return true;
 	}
 	
 	/**
@@ -777,7 +813,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	 * Shows the details view for the provided node.
 	 * @param node the node
 	 */
-	private void showNodeDetails(DataTableNode node) {
+	protected void showNodeDetails(DataTableNode node) {
 		if (this.getTableForNode(node)!=null) {
 			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setRightComponent(TransformationGraphEditorPanel.this.getTableDetailsViewPanel(node));
 			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.75);
@@ -863,7 +899,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			this.transformationPanel = null;
 			this.showEdgeDetails(null);
 		} else if (ae.getSource()==this.getJButtonRemove()) {
-			this.removeSelectedElement();
+			this.removeSelectedElements();
 		} else if (ae.getSource()==this.getJButtonVerify()) {
 			JOptionPane.showMessageDialog(this, "Not implemented yet");
 		} else if (ae.getSource()==this.getJButtonApplyChanges()) {

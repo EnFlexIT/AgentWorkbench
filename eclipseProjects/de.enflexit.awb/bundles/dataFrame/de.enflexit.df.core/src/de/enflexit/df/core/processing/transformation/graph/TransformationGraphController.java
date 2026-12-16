@@ -174,25 +174,19 @@ public class TransformationGraphController implements PropertyChangeListener {
 	 * @return true, if successful
 	 */
 	public boolean removeDataTransformation(DataTableNodeTransformationResult resultNode) {
-		if (this.getTransformationGraph().getOutEdges(resultNode).size()>0) {
-			System.err.println("[" + this.getClass().getSimpleName() + "] The transformation is an input for subsequent transformations, can't be removed!");
-			return false;
-		} else {
-			
-			// --- Collect all involved edges first (can't remove directly -> CuncurrentModificationException)
-			ArrayList<DataTransformationEdge> edgesToRemove = new ArrayList<DataTransformationEdge>();
-			for (DataTransformationEdge edge : this.getTransformationGraph().getInEdges(resultNode)) {
-				edgesToRemove.add(edge);
-			}
-			
-			// --- Remove all involved elements from the graph
-			for (DataTransformationEdge edge : edgesToRemove) {
-				this.getTransformationGraph().removeEdge(edge);
-			}
-			this.getTransformationGraph().removeVertex(resultNode);
-			
-			return true;
+		// --- Collect all involved edges first (can't remove directly -> CuncurrentModificationException)
+		ArrayList<DataTransformationEdge> edgesToRemove = new ArrayList<DataTransformationEdge>();
+		for (DataTransformationEdge edge : this.getTransformationGraph().getInEdges(resultNode)) {
+			edgesToRemove.add(edge);
 		}
+		
+		// --- Remove all involved elements from the graph
+		for (DataTransformationEdge edge : edgesToRemove) {
+			this.getTransformationGraph().removeEdge(edge);
+		}
+		this.getTransformationGraph().removeVertex(resultNode);
+		
+		return true;
 	}
 	
 	/**
