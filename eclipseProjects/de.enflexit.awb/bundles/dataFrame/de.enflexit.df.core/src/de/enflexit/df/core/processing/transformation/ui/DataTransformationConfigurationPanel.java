@@ -206,17 +206,61 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	private JList<DataTableNode> getTableNodesList() {
 		if (tableNodesList==null) {
 			DataTransformationService currentTransformation = (DataTransformationService) this.getJComboBoxSelectTransformation().getSelectedItem();
-			if (currentTransformation==null || currentTransformation.getInputType()==InputType.MULTI_TABLE) {
-				// --- Checkbox list for multiple selection ---------
-				tableNodesList = this.getTableNodesCheckBoxList();
-			} else {
+			if (currentTransformation==null || currentTransformation.getInputType()==InputType.SINGLE_TABLE) {
 				// --- Radio buttons list for single selection ------
 				tableNodesList = this.getTableNodesRadioButtonList();
+			} else {
+				// --- Checkbox list for multiple selection ---------
+				tableNodesList = this.getTableNodesCheckBoxList();
 			}
 		}
 		return tableNodesList;
 	}
 	
+	private CheckBoxList<DataTableNode> getTableNodesCheckBoxList() {
+		if (tableNodesCheckBoxList==null) {
+			tableNodesCheckBoxList = new CheckBoxList<DataTableNode>(this.getTableNodesListModel());
+			tableNodesCheckBoxList.setEnabled(false);
+			tableNodesCheckBoxList.addCheckBoxListSelectionListener(this);
+		}
+		return tableNodesCheckBoxList;
+	}
+
+	private RadioButtonList<DataTableNode> getTableNodesRadioButtonList() {
+		if (tableNodesRadioButtonList==null) {
+			tableNodesRadioButtonList = new RadioButtonList<DataTableNode>(this.getTableNodesListModel());
+			tableNodesRadioButtonList.setEnabled(false);
+			tableNodesRadioButtonList.addSelectionListener(this);
+		}
+		return tableNodesRadioButtonList;
+	}
+
+	/**
+	 * Gets the tables list model.
+	 * @return the tables list model
+	 */
+	private DefaultListModel<DataTableNode> getTableNodesListModel(){
+		
+		if (tableNodesListModel==null) {
+			tableNodesListModel = new DefaultListModel<DataTableNode>();
+			
+			ArrayList<DataTableNode> nodesList =  new ArrayList<DataTableNode>(this.parentEditorPanel.getGraphController().getTransformationGraph().getVertices());
+			nodesList.sort(Comparator.nullsFirst(Comparator.comparing(DataTableNode::getLongText, String.CASE_INSENSITIVE_ORDER)));
+			tableNodesListModel.addAll(nodesList);
+		}
+		return tableNodesListModel;
+	}
+
+	/**
+	 * Updates the table nodes list model.
+	 */
+	public void updateTableNodesListModel() {
+		this.getTableNodesListModel().clear();
+		ArrayList<DataTableNode> nodesList =  new ArrayList<DataTableNode>(this.parentEditorPanel.getGraphController().getTransformationGraph().getVertices());
+		nodesList.sort(Comparator.nullsFirst(Comparator.comparing(DataTableNode::getLongText, String.CASE_INSENSITIVE_ORDER)));
+		this.getTableNodesListModel().addAll(nodesList);
+	}
+
 	private void setToCurrentSelectionFromGraph() {
 		// --- If an element was selected in the parent graph, pre-select it in the table selection list
 		Object currentSelectionFromGraph = this.parentEditorPanel.getSelectedGraphElement();
@@ -284,39 +328,6 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 			}
 		}
 		return -1;
-	}
-	
-	private CheckBoxList<DataTableNode> getTableNodesCheckBoxList() {
-		if (tableNodesCheckBoxList==null) {
-			tableNodesCheckBoxList = new CheckBoxList<DataTableNode>(this.getTableNodesListModel());
-			tableNodesCheckBoxList.setEnabled(false);
-			tableNodesCheckBoxList.addCheckBoxListSelectionListener(this);
-		}
-		return tableNodesCheckBoxList;
-	}
-	private RadioButtonList<DataTableNode> getTableNodesRadioButtonList() {
-		if (tableNodesRadioButtonList==null) {
-			tableNodesRadioButtonList = new RadioButtonList<DataTableNode>(this.getTableNodesListModel());
-			tableNodesRadioButtonList.setEnabled(false);
-			tableNodesRadioButtonList.addSelectionListener(this);
-		}
-		return tableNodesRadioButtonList;
-	}
-	
-	/**
-	 * Gets the tables list model.
-	 * @return the tables list model
-	 */
-	private DefaultListModel<DataTableNode> getTableNodesListModel(){
-		
-		if (tableNodesListModel==null) {
-			tableNodesListModel = new DefaultListModel<DataTableNode>();
-			
-			ArrayList<DataTableNode> nodesList =  new ArrayList<DataTableNode>(this.parentEditorPanel.getGraphController().getTransformationGraph().getVertices());
-			nodesList.sort(Comparator.nullsFirst(Comparator.comparing(DataTableNode::getLongText, String.CASE_INSENSITIVE_ORDER)));
-			tableNodesListModel.addAll(nodesList);
-		}
-		return tableNodesListModel;
 	}
 	
 	private JLabel getJLabelResultTableName() {
@@ -653,7 +664,6 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 			
 			((AbstractTransformationParameterConfigurationPanel)this.getParametersConfigurationPanel()).setConfiguredParameters(transformation.getTransformationParameters());
 		}
-		
 		
 	}
 

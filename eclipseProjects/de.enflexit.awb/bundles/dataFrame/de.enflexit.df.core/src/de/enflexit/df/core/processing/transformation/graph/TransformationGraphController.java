@@ -4,6 +4,7 @@ package de.enflexit.df.core.processing.transformation.graph;
 import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -33,6 +34,8 @@ import tech.tablesaw.api.Table;
  * @author Nils Loose - SOFTEC - Paluno - University of Duisburg-Essen
  */
 public class TransformationGraphController implements PropertyChangeListener {
+	
+	public static final String PROPERTY_CHANGE_GRAPH_LOADED = "GraphLoaded"; 
 
 	private ObservableGraph<DataTableNode, DataTransformationEdge> transformationGraph;
 	private StaticLayout<DataTableNode, DataTransformationEdge> graphLayout;
@@ -43,6 +46,8 @@ public class TransformationGraphController implements PropertyChangeListener {
 	private Condition conditionDtnoAvailable;
 	
 	private boolean isDebug = false;
+	
+	private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 	
 	/**
 	 * Instantiates a new transformation graph controller.
@@ -100,14 +105,17 @@ public class TransformationGraphController implements PropertyChangeListener {
 	
 	/**
 	 * Creates a {@link DataTableNode} for the provided {@link AbstractDataSourceDTNO} and adds it to the graph.
+	 *
 	 * @param dataSourceDTNO the data source DTNO
 	 * @param position the position
+	 * @return the newly created data table node
 	 */
-	public void addDataTableNode(AbstractDataSourceDTNO<?> dataSourceDTNO, Point2D position) {
+	public DataTableNode addDataTableNodeForDTNO(AbstractDataSourceDTNO<?> dataSourceDTNO, Point2D position) {
 		DataTableNodeDataSource dtNode = new DataTableNodeDataSource();
 		dtNode.setDataSourceDTNO(dataSourceDTNO);
 		dtNode.setPosition(position);
 		this.addDataTableNode(dtNode);
+		return dtNode;
 	}
 	
 	/**
@@ -350,6 +358,7 @@ public class TransformationGraphController implements PropertyChangeListener {
 			@Override
 			public void run() {
 				TransformationGraphController.this.loadGraph(persistentGraph, dsIntegration);
+				TransformationGraphController.this.propertyChangeSupport.firePropertyChange(PROPERTY_CHANGE_GRAPH_LOADED, null, TransformationGraphController.this.getTransformationGraph());
 			}
 		}, "PersistenceGraphLoader");
 		loadGraphThread.start();
@@ -457,6 +466,14 @@ public class TransformationGraphController implements PropertyChangeListener {
 			this.getConditionDtnoAvailable().signal();
 			this.getLockWaitForDTNOs().unlock();
 		}
+	}
+	
+	public void addChangeListener(PropertyChangeListener listener) {
+		this.propertyChangeSupport.addPropertyChangeListener(listener);
+	}
+	
+	public void removeChangeListener(PropertyChangeListener listener) {
+		this.propertyChangeSupport.removePropertyChangeListener(listener);
 	}
 	
 }

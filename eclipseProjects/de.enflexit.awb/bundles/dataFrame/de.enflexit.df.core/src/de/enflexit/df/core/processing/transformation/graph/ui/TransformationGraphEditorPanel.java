@@ -111,6 +111,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	private GraphZoomScrollPane graphZoomScrollPane;
 	private VisualizationViewer<DataTableNode, DataTransformationEdge> visualizationViewer;
 	private JSplitPane jSplitPaneMainView;
+	private JSplitPane jSplitPaneGraphView;
 	
 	private Object selectedGraphElement;
 	
@@ -143,11 +144,14 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 		
 		this.setTransferHandler(TypedTransferHandler.target(DefaultMutableTreeNode.class, this.getDropConsumer()));
 		
-		// --- Hide the right component initially ---------
+		// --- Initial SPlitPane settings ---------------------------
 		SwingUtilities.invokeLater(new Runnable() {
 			@Override
 			public void run() {
+				// --- Table preview initially not visible ----------
 				TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(1.0);
+				// --- Transformation panel at 20% width ------------ 
+				TransformationGraphEditorPanel.this.getJSplitPaneGraphView().setDividerLocation(0.8);
 			}
 		});
 	}
@@ -219,17 +223,28 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 		}
 		return jButtonRevertChanges;
 	}
-
 	private JSplitPane getJSplitPaneMainView() {
 		if (jSplitPaneMainView == null) {
 			jSplitPaneMainView = new JSplitPane();
+			jSplitPaneMainView.setOrientation(JSplitPane.VERTICAL_SPLIT);
 			
-			jSplitPaneMainView.setLeftComponent(this.getJPanelGraph());
-			jSplitPaneMainView.setRightComponent(null);
+			jSplitPaneMainView.setTopComponent(this.getJSplitPaneGraphView());
+			jSplitPaneMainView.setBottomComponent(null);
 		}
 		return jSplitPaneMainView;
 	}
-	private GraphZoomScrollPane getJPanelGraph() {
+	private JSplitPane getJSplitPaneGraphView() {
+		if (jSplitPaneGraphView==null) {
+			jSplitPaneGraphView = new JSplitPane();
+			jSplitPaneGraphView.setLeftComponent(this.getGraphZoomScrollPane());
+			jSplitPaneGraphView.setRightComponent(this.getTransformationPanel());
+			jSplitPaneGraphView.setDividerLocation(0.8);
+			jSplitPaneGraphView.setResizeWeight(0.8);
+		}
+		return jSplitPaneGraphView;
+	}
+	
+	private GraphZoomScrollPane getGraphZoomScrollPane() {
 		if (graphZoomScrollPane == null) {
 			graphZoomScrollPane = new GraphZoomScrollPane(this.getVisualizationViewer());
 		}
@@ -271,6 +286,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			if (this.transformationGraph!=null) {
 				graphController.setTransformationGraph(transformationGraph);
 			}
+			graphController.addChangeListener(this);
 		}
 		return graphController;
 	}
@@ -596,8 +612,9 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	 * @param position the position
 	 */
 	public void addDataSourceGraphNode(AbstractDataSourceDTNO<?> dataSourceDTNO, Point2D position) {
-		this.getGraphController().addDataTableNode(dataSourceDTNO, position);
+		DataTableNode graphNode = this.getGraphController().addDataTableNodeForDTNO(dataSourceDTNO, position);
 		this.setGraphChanged(true);
+		this.setSelectedGraphElement(graphNode);
 	}
 	
 	/**
@@ -784,8 +801,6 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 				TransformationGraphEditorPanel.this.getJButtonRemove().setEnabled(true);
 			}
 		}
-		TransformationGraphEditorPanel.this.getJSplitPaneMainView().setRightComponent(TransformationGraphEditorPanel.this.getTransformationPanel());
-		TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.8);
 	}
 	
 	// --------------------------------------------------------------
@@ -880,6 +895,8 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			
 		} else if (pce.getPropertyName().equals(DataTransformationConfigurationPanel.EVENT_ID_TRANSFORMATION_CANCELED)) {
 			this.hideDetailsPanel();
+		} else if (pce.getPropertyName().equals(TransformationGraphController.PROPERTY_CHANGE_GRAPH_LOADED)) {
+			this.getTransformationPanel().updateTableNodesListModel();
 		}
 	}
 	
