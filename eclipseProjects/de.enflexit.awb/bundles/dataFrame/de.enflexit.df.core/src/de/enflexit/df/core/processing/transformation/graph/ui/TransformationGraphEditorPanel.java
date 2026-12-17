@@ -121,7 +121,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	private TransformationGraphSelectionController selectionController;
 	private SelectionRectanglePainter selectionRectanglePainter;
 	
-	private Object selectedGraphElement;
+	private Object focusedGraphElement;
 	
 	private DataTransformationProcessor transformationVisitor;
 	
@@ -648,7 +648,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	public void addDataSourceGraphNode(AbstractDataSourceDTNO<?> dataSourceDTNO, Point2D position) {
 		DataTableNode graphNode = this.getGraphController().addDataTableNodeForDTNO(dataSourceDTNO, position);
 		this.setGraphChanged(true);
-		this.setSelectedGraphElement(graphNode);
+		this.showGraphElementDetails(graphNode);
 	}
 	
 	/**
@@ -757,48 +757,42 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	}
 	
 	/**
-	 * Sets the selected graph element.
-	 * @param graphElement the new selected graph element
+	 * Show graph element details.
+	 * @param graphElement the graph element
 	 */
-	public void setSelectedGraphElement(Object graphElement) {
-		
-		this.getVisualizationViewer().getPickedVertexState().clear();
-		this.getVisualizationViewer().getPickedEdgeState().clear();
-		
-		if (graphElement==null) {
-			// --- Clear selection, hide details panel --------------
-			this.selectedGraphElement = null;
+	public void showGraphElementDetails(Object graphElement) {
+
+		if (graphElement == null) {
+			this.focusedGraphElement = null;
 			this.hideDetailsPanel();
+
 		} else if (graphElement instanceof DataTableNode node) {
-			
-			// --- Mark as picked in the JUNG visualization
-			this.getVisualizationViewer().getPickedVertexState().pick(node, true);
-			
-			// --- Show the details for the selected node -----------
-			this.selectedGraphElement = node;
+			this.focusedGraphElement = node;
 			this.showNodeDetails(node);
-			
+
 		} else if (graphElement instanceof DataTransformationEdge edge) {
-			
-			// --- Mark as picked in the JUNG visualization
-			this.getVisualizationViewer().getPickedEdgeState().pick(edge, true);
-			
-			// --- Show the details for the selected edge -----------
-			this.selectedGraphElement = edge;
+			this.focusedGraphElement = edge;
 			this.showEdgeDetails(edge);
-			
+
 		} else {
-			// --- Unexpected type ----------------------------------
 			throw new IllegalArgumentException("Unsupported graph element type: " + graphElement.getClass().getName());
 		}
+	}
+	
+	/**
+	 * Clear graph element details.
+	 */
+	public void clearGraphElementDetails() {
+	    this.focusedGraphElement = null;
+	    this.hideDetailsPanel();
 	}
 	
 	/**
 	 * Gets the selected graph element.
 	 * @return the selected graph element
 	 */
-	public Object getSelectedGraphElement() {
-		return this.selectedGraphElement;
+	public Object getFocusedGraphElement() {
+		return this.focusedGraphElement;
 	}
 	
 	/**
@@ -920,13 +914,14 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			// --- Add the new transformation to the graph ----------
 			AbstractDataTransformation transformation = (AbstractDataTransformation) pce.getNewValue();
 			this.addNewDataTransformation(transformation);
-			this.setSelectedGraphElement(transformation.getOutputNode());
+			this.showGraphElementDetails(transformation.getOutputNode());
+			this.setGraphChanged(true);
 			
 		} else if (pce.getPropertyName().equals(DataTransformationConfigurationPanel.EVENT_ID_TRANSFORMATION_MODIFIED)) {
 			// --- Select the output node to show the result --------
 			AbstractDataTransformation transformation = (AbstractDataTransformation) pce.getNewValue();
 			this.getGraphController().transformationModified(transformation);
-			this.setSelectedGraphElement(transformation.getOutputNode());
+			this.showGraphElementDetails(transformation.getOutputNode());
 			this.setGraphChanged(true);
 			
 		} else if (pce.getPropertyName().equals(DataTransformationConfigurationPanel.EVENT_ID_TRANSFORMATION_CANCELED)) {

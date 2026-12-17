@@ -127,10 +127,10 @@ public class TransformationGraphSelectionController {
 	}
 
 	/**
-	 * Returns whether at least one element is selected.
+	 * Checks whether at least one element is selected.
 	 */
 	public boolean hasSelection() {
-		return this.getSelectedNodes().size()>0 || this.getSelectedEdges().size()>0;
+		return this.getPickedNodes().getPicked().isEmpty()==false || this.getPickedEdges().getPicked().isEmpty()==false;
 	}
 	/**
 	 * Checks if the provided node is selected.
@@ -138,7 +138,7 @@ public class TransformationGraphSelectionController {
 	 * @return true, if is selected
 	 */
 	public boolean isSelected(DataTableNode node) {
-		return this.getSelectedNodes().contains(node);
+		return node!=null && this.getPickedNodes().isPicked(node);
 	}
 	
 	/**
@@ -147,7 +147,7 @@ public class TransformationGraphSelectionController {
 	 * @return true, if is selected
 	 */
 	public boolean isSelected(DataTransformationEdge edge) {
-		return this.getSelectedEdges().contains(edge);
+		return edge!=null && this.getPickedEdges().isPicked(edge);
 	}
 
 	/**
