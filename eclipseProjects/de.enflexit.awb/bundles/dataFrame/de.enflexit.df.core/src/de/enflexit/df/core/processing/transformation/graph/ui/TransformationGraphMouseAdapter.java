@@ -74,7 +74,7 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 		if (SwingUtilities.isLeftMouseButton(me)) {
 			this.activeMouseButton = MouseEvent.BUTTON1;
 			this.leftDrag = false;
-			this.additiveSelection = me.isControlDown();
+			this.additiveSelection = me.isShiftDown();
 	
 			DataTableNode nodeClicked = this.getNodeAt(me);
 			
@@ -212,7 +212,7 @@ public class TransformationGraphMouseAdapter extends MouseAdapter {
 		// --- Handle left clicks only ------------------------------ 
 		if (SwingUtilities.isLeftMouseButton(me) == false) return;
 		
-		boolean toggleMode = me.isControlDown();
+		boolean toggleMode = me.isShiftDown();
 
 		// --- Node clicked -----------------------------------------
 		DataTableNode nodeClicked = this.getNodeAt(me);

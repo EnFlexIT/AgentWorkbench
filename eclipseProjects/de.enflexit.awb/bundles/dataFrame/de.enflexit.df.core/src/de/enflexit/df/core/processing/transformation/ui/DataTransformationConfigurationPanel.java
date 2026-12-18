@@ -6,7 +6,6 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 
 import java.awt.GridBagConstraints;
-import java.awt.Component;
 import java.awt.Font;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
@@ -14,7 +13,9 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.JComboBox;
@@ -35,10 +36,7 @@ import de.enflexit.df.core.processing.transformation.graph.DataTransformationEdg
 import de.enflexit.df.core.processing.transformation.graph.ui.TransformationGraphEditorPanel;
 import de.enflexit.df.core.processing.transformation.DataTransformationService;
 
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
-import javax.swing.ListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JTextField;
 
@@ -61,8 +59,8 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	public static final String EVENT_ID_TRANSFORMATION_CANCELED = "transformaitonCanceled";
 	
 	private JLabel jLabelSelectTransformation;
-	private JComboBox<DataTransformationService> jComboBoxSelectTransformation;
-	private DefaultComboBoxModel<DataTransformationService> dataTransformationComboBoxModel;
+	private JComboBox<Object> jComboBoxSelectTransformation;
+	private DataTransformationServiceComboBoxModel dataTransformationComboBoxModel;
 	private JLabel jLabelInputTables;
 	private JScrollPane jScrollPaneTablesList;
 	private JList<DataTableNode> tableNodesList;
@@ -166,24 +164,46 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		}
 		return jLabelSelectTransformation;
 	}
-	protected JComboBox<DataTransformationService> getJComboBoxSelectTransformation() {
+	private JComboBox<Object> getJComboBoxSelectTransformation() {
 		if (jComboBoxSelectTransformation == null) {
-			jComboBoxSelectTransformation = new JComboBox<DataTransformationService>();
+			jComboBoxSelectTransformation = new JComboBox<Object>();
 			jComboBoxSelectTransformation.setModel(this.getDataTransformationComboBoxModel());
 			jComboBoxSelectTransformation.setFont(new Font("Dialog", Font.PLAIN, 12));
-			jComboBoxSelectTransformation.setRenderer(new DataTransformationListCellRenderer());
+			jComboBoxSelectTransformation.setRenderer(new DataTransformationServiceComboBoxRenderer());
 			jComboBoxSelectTransformation.addActionListener(this);
 		}
 		return jComboBoxSelectTransformation;
 	}
-	private DefaultComboBoxModel<DataTransformationService> getDataTransformationComboBoxModel() {
-		if (dataTransformationComboBoxModel==null) {
-			dataTransformationComboBoxModel = new DefaultComboBoxModel<DataTransformationService>();
-			List<DataTransformationService> transformationServices = DataTransformationRegistry.getInstance().getKnownDataTransformations();
-			dataTransformationComboBoxModel.addAll(transformationServices);
+	
+	private DataTransformationServiceComboBoxModel getDataTransformationComboBoxModel() {
+		HashMap<String, List<DataTransformationService>> servicesByCategory = new HashMap<String, List<DataTransformationService>>();
+		List<DataTransformationService> transformationServices = DataTransformationRegistry.getInstance().getKnownDataTransformations();
+		
+		// --- Create a HashMap containing all available services ordered by their categories
+		for (DataTransformationService service : transformationServices) {
+			List<DataTransformationService> categoryServices = servicesByCategory.get(service.getCategory());
+			if (categoryServices==null) {
+				categoryServices = new ArrayList<DataTransformationService>();
+				servicesByCategory.put(service.getCategory(), categoryServices);
+			}
+			categoryServices.add(service);
 		}
+		
+		// --- Create the actual ComboBox model ---------------------
+		dataTransformationComboBoxModel = new DataTransformationServiceComboBoxModel();
+		ArrayList<String> categories = new ArrayList<String>(servicesByCategory.keySet());
+		Collections.sort(categories);
+		for (String category : categories) {
+			dataTransformationComboBoxModel.addElement(category);
+			List<DataTransformationService> categoryServices = servicesByCategory.get(category);
+			for (DataTransformationService service : categoryServices) {
+				dataTransformationComboBoxModel.addElement(service);
+			}
+		}
+		
 		return dataTransformationComboBoxModel;
 	}
+	
 	private JLabel getJLabelInputTables() {
 		if (jLabelInputTables == null) {
 			jLabelInputTables = new JLabel("Select Input Table(s)");
@@ -263,7 +283,7 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 
 	private void setToCurrentSelectionFromGraph() {
 		// --- If an element was selected in the parent graph, pre-select it in the table selection list
-		Object currentSelectionFromGraph = this.parentEditorPanel.getSelectedGraphElement();
+		Object currentSelectionFromGraph = this.parentEditorPanel.getFocusedGraphElement();
 		if (currentSelectionFromGraph!=null) {
 			// --- Find the corresponding table node ------------
 			DataTableNode currentSelectionNode = this.getTableNodeForGraphElement(currentSelectionFromGraph);
@@ -432,31 +452,37 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	 */
 	@Override
 	public void actionPerformed(ActionEvent ae) {
+		
+		// --- New data transformation selected ---------------------
 		if (ae.getSource()==this.getJComboBoxSelectTransformation()) {
-			DataTransformationService selectedTransformation = (DataTransformationService) this.getJComboBoxSelectTransformation().getSelectedItem();
+			
+			DataTransformationService selectedTransformation = this.getSelectedTransformationService();
+			
 			if (selectedTransformation!=null) {
 				// --- Re-initialize the table nodes list if it is the wrong type for the current transformation
 				if (	selectedTransformation.getInputType()==InputType.MULTI_TABLE && this.getTableNodesList() instanceof RadioButtonList<DataTableNode> 
-					|| selectedTransformation.getInputType()==InputType.SINGLE_TABLE && this.getTableNodesList() instanceof CheckBoxList<DataTableNode>	) {
+				|| selectedTransformation.getInputType()==InputType.SINGLE_TABLE && this.getTableNodesList() instanceof CheckBoxList<DataTableNode>	) {
 					this.tableNodesList = null;
 					this.getJScrollPaneTablesList().setViewportView(this.getTableNodesList());
 				}
 				
 				AbstractTransformationParameterConfigurationPanel configPanel = this.getParameterConfigurationPanel(selectedTransformation);
 				this.setParametersConfigurationPanel(configPanel);
-				if (this.parentEditorPanel.getSelectedGraphElement() instanceof DataTableNode) {
+				if (this.parentEditorPanel.getFocusedGraphElement() instanceof DataTableNode) {
 					this.setToCurrentSelectionFromGraph();
 				}
 			}
 			
 			this.getTableNodesList().setEnabled(this.isTransformationSelected());
 			this.getJButtonApply().setEnabled(this.isTransformationSelected());
+			
+		// --- Apply button clicked ---------------------------------
 		} else if (ae.getSource()==this.getJButtonApply()) {
 			
 			String eventID = null;
 			if (this.dataTransformation==null) {
 				eventID = EVENT_ID_TRANSFORMATION_CREATED;
-				this.dataTransformation = this.getSelectedDataTransformation().getNewInstance();
+				this.dataTransformation = this.getSelectedTransformationService().getNewInstance();
 				this.dataTransformation.getInputNodes().addAll(this.getSelectedInputNodes());
 			} else {
 				eventID = EVENT_ID_TRANSFORMATION_MODIFIED;
@@ -472,6 +498,8 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 			}
 			this.dataTransformation.setOutputTableName(this.getJTextFieldResultTableName().getText());
 			this.getPropertyChangeSupport().firePropertyChange(eventID, null, this.dataTransformation);
+			
+		// --- Cancel button clicked ------------------------------------------
 		} else if (ae.getSource()==this.getJButtonCancel()) {
 			if (this.dataTransformation==null) {
 				// --- Creating a new transformation was canceled, notify the parent UI to close the panel
@@ -511,34 +539,24 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 	}
 	
 	/**
-	 * Custom {@link ListCellRenderer} for displaying data transformations and a null option
-	 * @author Nils Loose - SOFTEC - Paluno - University of Duisburg-Essen
+	 * Gets the selected data transformation.
+	 * @return the selected data transformation
 	 */
-	private class DataTransformationListCellRenderer extends DefaultListCellRenderer {
-		
-		private static final long serialVersionUID = -1262316751154322416L;
-
-		@Override
-		public Component getListCellRendererComponent(JList<?> list, Object selectedItem, int index, boolean isSelected, boolean cellHasFocus) {
-			super.getListCellRendererComponent(list, selectedItem, index, isSelected, cellHasFocus);
-			
-			if (selectedItem==null) {
-				this.setText("--- Please Select ---");
-			} else {
-				DataTransformationService transformationService = (DataTransformationService) selectedItem;
-				this.setText(transformationService.getName());
-			}
-			
-			return this;
+	public DataTransformationService getSelectedTransformationService() {
+		Object selectedEntry = this.getJComboBoxSelectTransformation().getSelectedItem(); 
+		if (selectedEntry instanceof DataTransformationService serviceEntry) {
+			return serviceEntry;
+		} else {
+			return null;
 		}
 	}
 	
 	/**
-	 * Gets the selected data transformation.
-	 * @return the selected data transformation
+	 * Sets the selected transformation service.
+	 * @param transformationService the new selected transformation service
 	 */
-	public DataTransformationService getSelectedDataTransformation() {
-		return (DataTransformationService) this.getJComboBoxSelectTransformation().getSelectedItem();
+	public void setSelectedTransformationService(DataTransformationService transformationService) {
+		this.getJComboBoxSelectTransformation().setSelectedItem(transformationService);
 	}
 	
 	/**
@@ -555,6 +573,24 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		}
 		
 		return selectedNodes;
+	}
+	
+	/**
+	 * Sets the selected input nodes.
+	 * @param inputNodesToSelect the new selected input nodes
+	 */
+	public void setSelectedInputNodes(List<DataTableNode> inputNodesToSelect) {
+		
+		ArrayList<Integer> indicesList = new ArrayList<Integer>();
+		for (DataTableNode tableNode : inputNodesToSelect) {
+			int tableNodeIndex = this.getListIndexForTableNode(tableNode);
+			if (tableNodeIndex>=0) {
+				indicesList.add(tableNodeIndex);
+			}
+		}
+		
+		int[] indicesToSelect = indicesList.stream().mapToInt(Integer::intValue).toArray();
+		this.getTableNodesList().setSelectedIndices(indicesToSelect);
 	}
 	
 	/**
@@ -644,12 +680,9 @@ public class DataTransformationConfigurationPanel extends JPanel implements Acti
 		if (transformation!=null) {
 			// --- Set the corresponding transformation -------
 			for (int i=0; i<this.getDataTransformationComboBoxModel().getSize(); i++) {
-				DataTransformationService transformaitonService = this.getDataTransformationComboBoxModel().getElementAt(i);
-				if (transformaitonService!=null && transformaitonService.getName().equals(transformation.getTransformationName())) {
-					this.getJComboBoxSelectTransformation().setSelectedIndex(i);
-					
-					// --- Cannot change the type of an existing transformation
-					this.getJComboBoxSelectTransformation().setEnabled(false);
+				Object comboBoxItem = this.getDataTransformationComboBoxModel().getElementAt(i);
+				if (comboBoxItem instanceof DataTransformationService ts && ts.getName().equals(transformation.getTransformationName())) {
+					this.getJComboBoxSelectTransformation().setSelectedItem(comboBoxItem);
 				}
 			}
 			if (this.getTableNodesList() instanceof CheckBoxList<DataTableNode>) {

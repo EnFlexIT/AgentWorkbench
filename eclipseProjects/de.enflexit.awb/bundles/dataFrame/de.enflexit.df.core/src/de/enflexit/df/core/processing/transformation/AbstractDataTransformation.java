@@ -1,6 +1,8 @@
 package de.enflexit.df.core.processing.transformation;
 
 import java.util.ArrayList;
+import java.util.List;
+
 import de.enflexit.common.properties.Properties;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNodeTransformationResult;
@@ -17,7 +19,7 @@ public abstract class AbstractDataTransformation {
 		SINGLE_TABLE, MULTI_TABLE
 	}
 	
-	private ArrayList<DataTableNode> inputNodes;
+	private List<DataTableNode> inputNodes;
 	private DataTableNodeTransformationResult outputNode;
 	
 	private String outputTableName;
@@ -29,7 +31,7 @@ public abstract class AbstractDataTransformation {
 	/* (non-Javadoc)
 	 * @see de.enflexit.df.core.processing.transformation.DataTransformation#getInputNodes()
 	 */
-	public ArrayList<DataTableNode> getInputNodes() {
+	public List<DataTableNode> getInputNodes() {
 		if (inputNodes==null) {
 			inputNodes = new ArrayList<DataTableNode>();
 		}
@@ -39,7 +41,7 @@ public abstract class AbstractDataTransformation {
 	/* (non-Javadoc)
 	 * @see de.enflexit.df.core.processing.transformation.DataTransformation#setInputNodes(java.util.ArrayList)
 	 */
-	public void setInputNodes(ArrayList<DataTableNode> inputNodes) {
+	public void setInputNodes(List<DataTableNode> inputNodes) {
 		this.inputNodes = inputNodes;
 	}
 	

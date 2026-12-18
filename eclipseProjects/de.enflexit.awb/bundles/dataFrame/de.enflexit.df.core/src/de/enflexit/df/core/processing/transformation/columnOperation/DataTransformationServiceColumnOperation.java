@@ -41,7 +41,7 @@ public class DataTransformationServiceColumnOperation implements DataTransformat
 	 */
 	@Override
 	public String getCategory() {
-		return DataTransformationService.CATEGORY_BASIC_FUNCTIONS;
+		return DataTransformationService.CATEGORY_DATA_CONVERSION;
 	}
 
 	/* (non-Javadoc)

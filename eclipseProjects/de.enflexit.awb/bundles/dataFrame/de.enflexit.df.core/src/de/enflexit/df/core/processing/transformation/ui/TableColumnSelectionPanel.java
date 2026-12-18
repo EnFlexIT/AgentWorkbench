@@ -156,9 +156,7 @@ public class TableColumnSelectionPanel extends AbstractTransformationParameterCo
 	public void setConfiguredParameters(Properties parametersAsProperties) {
 		String columnsString = parametersAsProperties.getStringValue(DataTransformationSelectColumns.PROPERTY_NAME_SELECT_COLUMNS);
 		
-		if (columnsString==null || columnsString.isBlank()==true) {
-			System.err.println("[" + this.getClass().getSimpleName() + "] No property found for required parameter " + DataTransformationSelectColumns.PROPERTY_NAME_SELECT_COLUMNS);
-		} else {
+		if (columnsString!=null && columnsString.isBlank()==false) {
 			String[] columnNames = columnsString.split(DataTransformationSelectColumns.COLUMN_NAME_SEPARATOR);
 			ArrayList<Column<?>> selectedColumnsList = new ArrayList<Column<?>>();
 			for (String columnName : columnNames) {

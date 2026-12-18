@@ -18,7 +18,9 @@ import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.swing.JToolBar;
@@ -40,7 +42,9 @@ import de.enflexit.df.core.model.DataController;
 import de.enflexit.df.core.model.TablesawTableModel;
 import de.enflexit.df.core.processing.ProcessingDataSourceIntegration;
 import de.enflexit.df.core.processing.transformation.AbstractDataTransformation;
+import de.enflexit.df.core.processing.transformation.AbstractDataTransformation.InputType;
 import de.enflexit.df.core.processing.transformation.DataTransformationProcessor;
+import de.enflexit.df.core.processing.transformation.DataTransformationService;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNode;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNodeDataSource;
 import de.enflexit.df.core.processing.transformation.graph.DataTableNodeTransformationResult;
@@ -687,6 +691,7 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 			
 			this.getGraphController().getTransformationGraph().addEdge(transformationEdge, inputNode, outputNode);
 		}
+		this.showGraphElementDetails(outputNode);
 		this.setGraphChanged(true);
 	}
 	
@@ -809,11 +814,22 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 	 */
 	protected void showNodeDetails(DataTableNode node) {
 		if (this.getTableForNode(node)!=null) {
-			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setRightComponent(TransformationGraphEditorPanel.this.getTableDetailsViewPanel(node));
-			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(0.75);
+			JSplitPane splitPane = TransformationGraphEditorPanel.this.getJSplitPaneMainView();
+			splitPane.setRightComponent(TransformationGraphEditorPanel.this.getTableDetailsViewPanel(node));
+			
+			// --- If the bottom component was not visible, show it -----------
+			if (splitPane.getDividerLocation()>=splitPane.getMaximumDividerLocation()) {
+				splitPane.setDividerLocation(0.75);
+			}
+			
 		} else {
 			System.err.println("[" + this.getClass().getSimpleName() + "] No table to visualize!");
 			TransformationGraphEditorPanel.this.getJSplitPaneMainView().setDividerLocation(1.0);
+		}
+		
+		// --- For transformation result nodes, also show the corresponding transformation
+		if (node instanceof DataTableNodeTransformationResult resultNode) {
+			this.getTransformationPanel().setDataTransformation(resultNode.getDataTransformation());
 		}
 		
 		TransformationGraphEditorPanel.this.getJButtonRemove().setEnabled(true);
@@ -831,6 +847,31 @@ public class TransformationGraphEditorPanel extends JPanel implements ActionList
 				TransformationGraphEditorPanel.this.getJButtonRemove().setEnabled(true);
 			}
 		}
+	}
+	
+	/**
+	 * Creates a new data transformation for the provided service with one input table.
+	 * @param inputNode the input node
+	 * @param transformationService the transformation service
+	 */
+	protected void createNewDataTransformation(DataTableNode inputNode, DataTransformationService transformationService) {
+		if (transformationService.getInputType()==InputType.MULTI_TABLE) {
+			throw new IllegalArgumentException("The transformation \"" + transformationService.getName() + "\" requires more than one input table!");
+		} else {
+			ArrayList<DataTableNode> inputList = new ArrayList<>();
+			inputList.add(inputNode);
+			this.createNewDataTransformation(inputList, transformationService);
+		}
+	}
+	
+	/**
+	 * Creates a new data transformation for the provided service with a list of input tables.
+	 * @param inputNodes the input nodes
+	 * @param transformationService the transformation service
+	 */
+	protected void createNewDataTransformation(List<DataTableNode> inputNodes, DataTransformationService transformationService) {
+		this.getTransformationPanel().setSelectedTransformationService(transformationService);
+		this.getTransformationPanel().setSelectedInputNodes(inputNodes);
 	}
 	
 	// --------------------------------------------------------------

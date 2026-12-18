@@ -14,6 +14,7 @@ import de.enflexit.df.core.processing.transformation.ui.AbstractTransformationPa
 public interface DataTransformationService {
 	
 	public static final String CATEGORY_BASIC_FUNCTIONS = "Basic Functions"; 
+	public static final String CATEGORY_DATA_CONVERSION = "Data Conversion";
 	public static final String CATEGORY_STATISTIC_FUNCTIONS = "Statistic Functions";
 	public static final String CATEGORY_SERVICE_FUNCTIONS = "Service Functions";
 	
